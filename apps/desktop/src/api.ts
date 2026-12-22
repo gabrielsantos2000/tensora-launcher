@@ -1,0 +1,99 @@
+import { Channel, invoke } from "@tauri-apps/api/core";
+
+export interface SearchParams {
+  text: string;
+  language: string;
+  topic: string;
+  minStars: number;
+  page: number;
+}
+
+export interface Repo {
+  id: number;
+  fullName: string;
+  description: string | null;
+  url: string;
+  avatarUrl: string;
+  language: string | null;
+  license: string | null;
+  stars: number;
+  pushedAt: string | null;
+  topics: string[];
+}
+
+export type AppError =
+  | { kind: "rateLimited"; resetAt: number | null }
+  | { kind: "unexpected"; detail: string }
+  | {
+      kind:
+        | "offline" | "invalidQuery" | "parentMissing" | "folderExists" | "folderChanged"
+        | "alreadyCloning" | "cancelled" | "localChanges" | "diverged" | "editorMissing";
+    };
+
+export interface SearchOutcome {
+  total: number;
+  repos: Repo[];
+  page: number;
+  fetchedAt: number;
+  staleBecause: AppError | null;
+}
+
+export const PER_PAGE = 30;
+export const MAX_PAGE = 34;
+
+export const searchRepos = (params: SearchParams) =>
+  invoke<SearchOutcome>("search_repos", { params });
+
+export function toAppError(error: unknown): AppError {
+  if (typeof error === "object" && error !== null && "kind" in error) return error as AppError;
+  return { kind: "unexpected", detail: String(error) };
+}
+
+export interface Project {
+  id: number;
+  fullName: string;
+  description: string | null;
+  language: string | null;
+  path: string;
+  clonedAt: number;
+  lastUsedAt: number | null;
+}
+
+export type LibraryItem = Project & { exists: boolean };
+
+export type CloneProgress =
+  | { phase: "connecting" }
+  | { phase: "receiving"; done: number; total: number; bytes: number }
+  | { phase: "writing"; done: number; total: number };
+
+export type UpdateStatus = "upToDate" | "available" | "unknown";
+
+export interface EditorChoice {
+  installed: { id: string; name: string }[];
+  selected: string | null;
+}
+
+export function cloneProject(repo: Repo, parent: string, report: (p: CloneProgress) => void) {
+  const onProgress = new Channel<CloneProgress>();
+  onProgress.onmessage = report;
+  const { fullName, description, language } = repo;
+  return invoke<Project>("clone_project", {
+    request: { fullName, description, language, parent },
+    onProgress,
+  });
+}
+
+export const getReadme = (fullName: string) => invoke<string | null>("get_readme", { fullName });
+export const getCloneParent = () => invoke<string | null>("get_clone_parent");
+export const pickFolder = (start: string | null) => invoke<string | null>("pick_folder", { start });
+export const cancelClone = (fullName: string) => invoke<void>("cancel_clone", { fullName });
+export const getLibrary = () => invoke<LibraryItem[]>("get_library");
+export const getProjectSize = (id: number) => invoke<number>("get_project_size", { id });
+export const checkUpdate = (id: number) => invoke<UpdateStatus>("check_update", { id });
+export const updateProject = (id: number) => invoke<void>("update_project", { id });
+export const forgetProject = (id: number) => invoke<void>("forget_project", { id });
+export const trashProject = (id: number) => invoke<void>("trash_project", { id });
+export const getEditors = () => invoke<EditorChoice>("get_editors");
+export const chooseEditor = (id: string) => invoke<void>("choose_editor", { id });
+export const openInEditor = (id: number) => invoke<void>("open_in_editor", { id });
+export const openFolder = (id: number) => invoke<void>("open_folder", { id });

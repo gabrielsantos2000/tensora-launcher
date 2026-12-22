@@ -1,0 +1,274 @@
+# Especificação do projeto (nome a definir)
+
+Versão 0.3, 22/12/2026. Rascunho para revisão.
+
+**Mudou na 0.3:** o launcher não roda mais projetos. Entraram a clonagem em pasta escolhida pelo usuário e as integrações com agentes de código.
+
+## 1. Visão
+
+Um launcher desktop para projetos open source: descobrir um repositório do GitHub, clonar onde quiser e, quando ele for uma extensão para agentes de código, instalar direto no Claude Code, Codex ou OpenCode. Tudo com progressão gamificada e comunidade.
+
+**Público inicial:** devs e estudantes que usam agentes de código e querem descobrir projetos e extensões confiáveis.
+
+**Sucesso do MVP:** em um conjunto fixo de 10 repositórios com skills, pelo menos 9 são detectados e instalados corretamente nos três agentes, sem o usuário editar arquivos.
+
+### Diferencial
+
+Já existem apps que gerenciam skills e MCP em vários agentes, como HarnessKit, SkillDock e Anvil (este também em Tauri). Instalar em vários agentes, sozinho, não diferencia o produto. A aposta é a combinação:
+
+1. Descoberta de qualquer repositório, não só de extensões.
+2. Avaliações da comunidade sobre o que vale instalar.
+3. Transparência sobre o que cada extensão contém antes da instalação.
+4. Progressão gamificada.
+
+### Princípios
+
+1. O launcher funciona sem conta. Busca e clonagem exigem internet; a biblioteca funciona offline.
+2. O launcher não executa código dos repositórios.
+3. Nenhuma configuração de agente é alterada sem mostrar a mudança e pedir confirmação.
+4. O que é essencial é gratuito. Paga-se por personalização e conveniência.
+5. Pontos nunca podem ser comprados.
+
+### Fora do escopo
+
+- Instalar dependências ou rodar projetos (pode ser reavaliado no futuro).
+- Hospedar cópias dos repositórios.
+- Substituir o editor de código ou um cliente Git completo.
+- Aplicativo mobile.
+
+## 2. Fases
+
+| Fase | Entrega | Precisa de servidor? |
+|---|---|---|
+| 1. Launcher | Busca, clonagem, biblioteca, skills e plugins, XP local | Não |
+| 2. Comunidade | Login, perfil público, avaliações, comentários, moderação | Sim |
+| 3. Conteúdo | Servidores MCP, notícias de IA, link para doações | Não |
+| 4. Assinatura | Personalização e sincronização | Sim |
+
+Uma fase só começa quando a anterior estiver em uso real.
+
+## 3. Requisitos
+
+### Fase 1: Launcher
+
+**Descobrir**
+- F1.1 Buscar repositórios por texto, linguagem, tópico e número de estrelas.
+- F1.2 Ver a página do projeto: README, licença, linguagem, estrelas e último commit.
+- F1.3 Guardar resultados em cache e avisar quando o limite da API for atingido.
+- F1.4 Conectar uma conta GitHub, opcionalmente, para ampliar o limite da API.
+- F1.5 Ter uma seção "Para agentes" e marcar na página os agentes compatíveis.
+
+**Clonar**
+- F1.6 Clonar repositórios públicos com progresso e cancelamento.
+- F1.7 Escolher a pasta de destino a cada clonagem, com a última usada como sugestão.
+- F1.8 Nunca sobrescrever uma pasta existente.
+
+**Integrar com agentes**
+- F1.9 Detectar quais agentes estão instalados: Claude Code, Codex e OpenCode.
+- F1.10 Detectar no repositório skills (`SKILL.md`) e marketplaces do Claude Code (`.claude-plugin/marketplace.json`).
+- F1.11 Escolher os itens, os agentes e o alcance: usuário (todos os projetos) ou um projeto específico.
+- F1.12 Antes de instalar, mostrar origem, commit, arquivos de destino, scripts incluídos e comandos.
+- F1.13 Listar, atualizar e remover o que foi instalado pelo launcher. Atualizações mostram as diferenças.
+- F1.14 Abrir um projeto clonado no agente escolhido, em um terminal.
+
+**Biblioteca**
+- F1.15 Listar projetos clonados com último uso e tamanho em disco.
+- F1.16 Abrir a pasta ou o editor configurado.
+- F1.17 Avisar sobre commits novos. Atualizar só se não houver alterações locais.
+- F1.18 Remover da biblioteca e, em opção separada com confirmação, mover os arquivos para a Lixeira.
+
+### Fase 2: Comunidade
+
+- F2.1 Entrar com GitHub e ter um perfil público.
+- F2.2 Avaliar um projeto ou extensão (recomendo ou não recomendo) com texto. Uma avaliação por pessoa por item.
+- F2.3 Comentar, responder, editar e excluir o próprio conteúdo.
+- F2.4 Marcar uma avaliação como útil.
+- F2.5 Denunciar conteúdo ou extensão maliciosa e bloquear usuários.
+- F2.6 Dar a moderadores uma fila de denúncias, com registro das ações.
+- F2.7 Exportar os próprios dados e excluir a conta.
+
+### Fase 3: Conteúdo
+
+- F3.1 Configurar servidores MCP nos três agentes.
+- F3.2 Exibir notícias de IA a partir de uma lista curada de feeds RSS/Atom.
+- F3.3 Mostrar apenas título, fonte, data e o resumo fornecido pelo feed, com link para o original.
+- F3.4 Filtrar e silenciar fontes.
+- F3.5 Exibir um link para doações.
+
+MCP fica fora do MVP porque cada servidor pede comando, variáveis e chaves próprias, e o formato de configuração muda entre os agentes.
+
+### Fase 4: Assinatura
+
+- F4.1 Vender temas, molduras e perfil animado.
+- F4.2 Sincronizar biblioteca, configurações, notas e a lista de extensões entre computadores. Código e chaves não são enviados.
+- F4.3 Manter o acesso e a exportação dos dados após o cancelamento.
+
+O provedor de pagamento e o preço serão decididos nesta fase.
+
+## 4. Integração com agentes
+
+| | Claude Code | Codex | OpenCode |
+|---|---|---|---|
+| Skill, usuário | `~/.claude/skills/` | `~/.agents/skills/` | `~/.config/opencode/skills/` |
+| Skill, projeto | `.claude/skills/` | `.agents/skills/` | `.opencode/skills/` |
+| Plugins no MVP | Pela CLI `claude plugin` | Não | Não |
+| MCP (fase 3) | `claude mcp add` | `codex mcp add` | `opencode mcp add` |
+
+Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Devem ser testados com as versões reais antes da implementação, pois já mudaram: páginas antigas do Codex citam `~/.codex/skills`, e o OpenCode tem documentação V1 e V2.
+
+### Regras
+
+- Skills são copiadas, não vinculadas ao clone. Apagar ou atualizar o clone não altera o agente.
+- O OpenCode também lê `.claude/skills` e `.agents/skills`. Se a skill já estiver visível por um desses caminhos, o launcher não a duplica.
+- Se já existir uma skill com o mesmo nome, o launcher pergunta; nunca substitui em silêncio.
+- Quando o agente tem um comando oficial para a tarefa, ele é preferido à edição direta de arquivos.
+- O launcher só remove o que ele mesmo instalou. Se o usuário alterou os arquivos, avisa antes.
+- Um novo agente é adicionado com um novo adaptador, sem mudar o restante do app.
+
+## 5. Regras de gamificação
+
+Existem dois saldos, porque eventos locais podem ser falsificados:
+
+- **XP local:** calculado no computador, visível só para o usuário.
+- **Reputação:** calculada pelo servidor com eventos verificáveis. É a única usada em perfil público e rankings.
+
+| Evento | XP local | Reputação | Limite |
+|---|---:|---:|---|
+| Abrir um projeto clonado no editor ou agente pela primeira vez | 50 | 0 | 1 por projeto, 3 por dia |
+| Explorar uma linguagem nova | 100 | 0 | 1 por linguagem |
+| Instalar uma extensão de um repositório novo | 50 | 0 | 1 por repositório, 3 por dia |
+| Avaliação marcada como útil | 0 | 10 | 5 votos por avaliação |
+| PR aceito em projeto de terceiros | 0 | 200 | 3 por mês |
+
+- Só clonar, abrir o app ou comentar não dá pontos.
+- "Explorar uma linguagem" é abrir um projeto clonado cuja linguagem principal, segundo o GitHub, seja nova para o usuário.
+- O total para atingir o nível `n` é `50 × n × (n − 1)`: nível 2 com 100, nível 5 com 1.000, nível 10 com 4.500.
+- Pontos de conteúdo removido pela moderação são revertidos.
+- Sequências contam semanas ativas, não dias, e não geram punição.
+
+**Conquistas iniciais:** Primeiro Clone, Poliglota (5 linguagens), Colecionador (10 projetos explorados), Arqueólogo (explorar um projeto sem commits há 2 anos), Agente Duplo (extensões em 2 agentes) e, na fase 2, Primeiro PR Aceito.
+
+## 6. Arquitetura
+
+### Stack
+
+| Camada | Escolha | Motivo |
+|---|---|---|
+| Aplicativo | Tauri 2 | Núcleo em Rust e WebView do sistema, sem embutir o Chromium |
+| Interface | React + TypeScript | Facilita README em HTML, animações e temas |
+| Assíncrono | Tokio | Rede, clonagem e arquivos simultâneos |
+| HTTP | reqwest | Cliente para GitHub, feeds e servidor |
+| Git | git2 | Clona com progresso sem exigir Git instalado |
+| Banco local | SQLite via sqlx | Um arquivo, com migrações |
+| Segredos | keyring | Token no cofre do sistema operacional |
+| Servidor (fase 2) | Axum + PostgreSQL | Mesma linguagem e tipos do aplicativo |
+
+### Componentes
+
+```text
+Interface (React)
+    | comandos e eventos do Tauri
+    v
+apps/desktop (Tauri: fronteira fina, sem regra de negócio)
+    |
+    v
+crates/core (casos de uso e regras)
+    |-- crates/github    API do GitHub e cache
+    |-- crates/git       clonagem e atualização
+    |-- crates/agents    detecção e adaptadores de cada agente
+    |-- crates/storage   SQLite
+    `-- crates/domain    tipos, XP e conquistas
+                             ^
+apps/server (Axum, fase 2) --'
+```
+
+### Estrutura do repositório
+
+```text
+apps/
+  desktop/        src-tauri/ e ui/
+  server/         fase 2
+crates/
+  core/  domain/  github/  git/  agents/  storage/
+docs/
+```
+
+### Regras de arquitetura
+
+- `domain` não acessa rede, disco ou banco.
+- A interface não executa comandos nem acessa o banco; ela só chama comandos do Tauri.
+- Planejar e aplicar são etapas separadas. A tela de confirmação mostra o mesmo plano que será aplicado.
+
+```rust
+pub trait AgentAdapter {
+    fn detect(&self) -> Option<InstalledAgent>;
+    fn plan_install(&self, item: &Extension, scope: &Scope) -> Result<InstallPlan>;
+    fn plan_remove(&self, installed: &InstalledExtension) -> Result<InstallPlan>;
+}
+
+pub struct InstallPlan {
+    pub source: RepoCommit,
+    pub changes: Vec<Change>, // copiar, remover ou executar a CLI do agente
+    pub warnings: Vec<Warning>,
+}
+```
+
+### Fluxo de instalação
+
+`Detectado → Plano exibido → Confirmado → Aplicando → Instalado | Revertido`
+
+Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da CLI do agente são exibidas como vieram.
+
+### Dados locais
+
+| Tabela | Conteúdo |
+|---|---|
+| `projects` | Repositório, caminho, commit, último uso |
+| `installed_extensions` | Origem, commit, agente, alcance, arquivos e hashes |
+| `xp_events` | Tipo, origem, pontos, data. O total é sempre derivado daqui |
+| `achievements` | Conquista e data |
+| `api_cache` | Resposta, ETag, validade |
+| `settings` | Preferências, sem segredos |
+
+## 7. Segurança e privacidade
+
+- **Risco principal:** uma skill ou plugin é instrução, e às vezes código, que o agente seguirá com as permissões dele. O launcher não executa nada, mas instalar algo malicioso ainda pode causar dano.
+- O plano destaca scripts, hooks e servidores MCP incluídos. O app não afirma que uma extensão é "segura"; mostra o que ela contém.
+- Atualizações nunca são automáticas, porque uma extensão confiável pode mudar.
+- Caminhos vindos do repositório são validados: nada de `..`, caminhos absolutos ou links simbólicos para fora da pasta da skill.
+- Clonar não executa hooks nem scripts do repositório.
+- Abrir o projeto em um agente ou editor passa a valer as regras de confiança dessa ferramenta.
+- O README é conteúdo não confiável: HTML sanitizado, sem scripts, com CSP restritiva e links abertos no navegador.
+- Permissões do Tauri limitadas ao mínimo por janela.
+- Login pelo device flow do GitHub, sem segredo embutido no app e com o menor escopo possível.
+- Telemetria desligada por padrão.
+- A fase 2 exige termos de uso, política de privacidade e adequação à LGPD antes do lançamento.
+
+## 8. Qualidade
+
+- Plataformas: Windows 11 primeiro; Linux em seguida; macOS depois.
+- Metas: abrir em até 2 segundos e nunca travar a interface durante clonagem ou instalação.
+- CI com `cargo fmt`, `clippy`, testes e verificação de tipos da interface.
+- Testes dos adaptadores em pastas temporárias, nunca na configuração real do desenvolvedor.
+- Atualizações do app assinadas.
+
+## 9. Decisões
+
+**Tomadas:** Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
+
+**Em aberto:**
+
+| # | Decisão | Recomendação |
+|---|---|---|
+| 1 | Licença | GPL-3.0 no app e AGPL-3.0 no servidor, para que versões modificadas distribuídas ou oferecidas em rede continuem abertas |
+| 2 | Nome | Evitar "Hydra", "GitHub" e nomes dos agentes, para não sugerir vínculo |
+| 3 | Idioma | Português e inglês desde o início |
+
+## 10. Ordem de construção da fase 1
+
+1. Base do Tauri, banco local e busca.
+2. Clonagem em pasta escolhida e biblioteca.
+3. Detecção de agentes e instalação de skills.
+4. Plugins do Claude Code e abertura de projetos nos agentes.
+5. XP e conquistas.
+6. Instalador para Windows.

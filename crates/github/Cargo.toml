@@ -1,0 +1,13 @@
+[package]
+name = "launcher-github"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+launcher-domain.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls"] }
+
+[dev-dependencies]
+serde_json.workspace = true

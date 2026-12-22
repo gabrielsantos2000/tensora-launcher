@@ -1,0 +1,288 @@
+//! Casos de uso do launcher.
+
+mod editors;
+mod error;
+mod library;
+
+use std::future::Future;
+
+pub use editors::Editor;
+pub use error::AppError;
+use launcher_domain::{SearchParams, SearchResults, split_full_name};
+use launcher_github::{ApiError, Fetched, GithubClient};
+use launcher_storage::{CacheEntry, Storage};
+use library::ActiveClones;
+pub use library::{CloneRequest, EditorChoice, LibraryItem};
+use serde::{Serialize, de::DeserializeOwned};
+
+const FRESH_SECONDS: i64 = 10 * 60;
+const KEEP_SECONDS: i64 = 30 * 24 * 60 * 60;
+
+pub trait RepoApi: Send + Sync {
+    fn search(
+        &self,
+        params: &SearchParams,
+        etag: Option<&str>,
+    ) -> impl Future<Output = Result<Fetched<SearchResults>, ApiError>> + Send;
+
+    fn readme(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> impl Future<Output = Result<Fetched<Option<String>>, ApiError>> + Send;
+}
+
+impl RepoApi for GithubClient {
+    async fn search(
+        &self,
+        params: &SearchParams,
+        etag: Option<&str>,
+    ) -> Result<Fetched<SearchResults>, ApiError> {
+        GithubClient::search(self, params, etag).await
+    }
+
+    async fn readme(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> Result<Fetched<Option<String>>, ApiError> {
+        GithubClient::readme(self, full_name, etag).await
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchOutcome {
+    #[serde(flatten)]
+    pub results: SearchResults,
+    pub page: u32,
+    pub fetched_at: i64,
+    /// Presente quando o GitHub falhou e os dados são de uma busca antiga.
+    pub stale_because: Option<AppError>,
+}
+
+struct Cached<T> {
+    value: T,
+    fetched_at: i64,
+    stale_because: Option<AppError>,
+}
+
+pub struct Launcher<A> {
+    api: A,
+    storage: Storage,
+    active: ActiveClones,
+}
+
+impl<A> Launcher<A> {
+    pub fn new(api: A, storage: Storage) -> Self {
+        Self {
+            api,
+            storage,
+            active: ActiveClones::default(),
+        }
+    }
+
+    pub async fn clean_cache(&self, now: i64) -> Result<(), AppError> {
+        Ok(self.storage.cache_delete_before(now - KEEP_SECONDS).await?)
+    }
+
+    /// Usa o cache recente; depois revalida com ETag; se o GitHub falhar, usa o cache antigo.
+    async fn cached<T, F>(
+        &self,
+        key: &str,
+        now: i64,
+        fetch: impl FnOnce(Option<String>) -> F,
+    ) -> Result<Cached<T>, AppError>
+    where
+        T: Serialize + DeserializeOwned,
+        F: Future<Output = Result<Fetched<T>, ApiError>>,
+    {
+        // Cache é otimização: se falhar ou estiver ilegível, seguimos sem ele.
+        let cached = self
+            .storage
+            .cache_get(key)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|entry| {
+                let value: T = serde_json::from_str(&entry.body).ok()?;
+                Some((entry, value))
+            });
+        let is_fresh = |entry: &CacheEntry| (0..FRESH_SECONDS).contains(&(now - entry.fetched_at));
+        let cached = match cached {
+            Some((entry, value)) if is_fresh(&entry) => {
+                return Ok(Cached {
+                    value,
+                    fetched_at: entry.fetched_at,
+                    stale_because: None,
+                });
+            }
+            other => other,
+        };
+
+        let etag = cached.as_ref().and_then(|(entry, _)| entry.etag.clone());
+        let (value, etag) = match (fetch(etag).await, cached) {
+            (Ok(Fetched::Modified { value, etag }), _) => (value, etag),
+            (Ok(Fetched::NotModified), Some((entry, value))) => (value, entry.etag),
+            (Ok(Fetched::NotModified), None) => return Err(AppError::unexpected("304 sem cache")),
+            (Err(error), Some((entry, value))) => {
+                let stale_because = Some(error.into());
+                return Ok(Cached {
+                    value,
+                    fetched_at: entry.fetched_at,
+                    stale_because,
+                });
+            }
+            (Err(error), None) => return Err(error.into()),
+        };
+        if let Ok(body) = serde_json::to_string(&value) {
+            let _ = self
+                .storage
+                .cache_put(
+                    key,
+                    &CacheEntry {
+                        body,
+                        etag,
+                        fetched_at: now,
+                    },
+                )
+                .await;
+        }
+        Ok(Cached {
+            value,
+            fetched_at: now,
+            stale_because: None,
+        })
+    }
+}
+
+impl<A: RepoApi> Launcher<A> {
+    pub async fn search(&self, params: &SearchParams, now: i64) -> Result<SearchOutcome, AppError> {
+        let page = params.page();
+        let key = format!(
+            "search:{page}:{}:{}",
+            params.sort_by_stars(),
+            params.query()
+        );
+        let cached = self
+            .cached(&key, now, |etag| async move {
+                self.api.search(params, etag.as_deref()).await
+            })
+            .await?;
+        Ok(SearchOutcome {
+            results: cached.value,
+            page,
+            fetched_at: cached.fetched_at,
+            stale_because: cached.stale_because,
+        })
+    }
+
+    pub async fn readme(&self, full_name: &str, now: i64) -> Result<Option<String>, AppError> {
+        split_full_name(full_name)
+            .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
+        let key = format!("readme:{full_name}");
+        let cached = self
+            .cached(&key, now, |etag| async move {
+                self.api.readme(full_name, etag.as_deref()).await
+            })
+            .await?;
+        Ok(cached.value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use super::*;
+
+    /// Responde com a fila de respostas e guarda os ETags recebidos.
+    struct FakeApi {
+        replies: Mutex<Vec<Result<Fetched<SearchResults>, ApiError>>>,
+        etags: Mutex<Vec<Option<String>>>,
+    }
+
+    impl RepoApi for FakeApi {
+        async fn search(
+            &self,
+            _: &SearchParams,
+            etag: Option<&str>,
+        ) -> Result<Fetched<SearchResults>, ApiError> {
+            self.etags.lock().unwrap().push(etag.map(str::to_owned));
+            self.replies.lock().unwrap().remove(0)
+        }
+
+        async fn readme(
+            &self,
+            _: &str,
+            _: Option<&str>,
+        ) -> Result<Fetched<Option<String>>, ApiError> {
+            unreachable!()
+        }
+    }
+
+    async fn launcher(replies: Vec<Result<Fetched<SearchResults>, ApiError>>) -> Launcher<FakeApi> {
+        let api = FakeApi {
+            replies: Mutex::new(replies),
+            etags: Mutex::default(),
+        };
+        Launcher::new(api, Storage::in_memory().await.unwrap())
+    }
+
+    fn found(total: u64) -> Result<Fetched<SearchResults>, ApiError> {
+        let value = SearchResults {
+            total,
+            repos: vec![],
+        };
+        Ok(Fetched::Modified {
+            value,
+            etag: Some("v1".into()),
+        })
+    }
+
+    #[tokio::test]
+    async fn cache_recente_evita_nova_chamada() {
+        let app = launcher(vec![found(5)]).await;
+        let params = SearchParams::default();
+        app.search(&params, 0).await.unwrap();
+        let second = app.search(&params, FRESH_SECONDS - 1).await.unwrap();
+        assert_eq!(second.results.total, 5);
+        assert_eq!(app.api.etags.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn cache_vencido_revalida_com_etag() {
+        let app = launcher(vec![found(5), Ok(Fetched::NotModified)]).await;
+        let params = SearchParams::default();
+        app.search(&params, 0).await.unwrap();
+        let second = app.search(&params, FRESH_SECONDS).await.unwrap();
+        assert_eq!(
+            (second.results.total, second.fetched_at),
+            (5, FRESH_SECONDS)
+        );
+        assert_eq!(
+            *app.api.etags.lock().unwrap(),
+            [None, Some("v1".to_owned())]
+        );
+    }
+
+    #[tokio::test]
+    async fn falha_usa_cache_antigo_e_avisa() {
+        let app = launcher(vec![found(5), Err(ApiError::Offline)]).await;
+        let params = SearchParams::default();
+        app.search(&params, 0).await.unwrap();
+        let second = app.search(&params, FRESH_SECONDS).await.unwrap();
+        assert_eq!(second.results.total, 5);
+        assert_eq!(second.stale_because, Some(AppError::Offline));
+    }
+
+    #[tokio::test]
+    async fn limite_sem_cache_vira_erro() {
+        let app = launcher(vec![Err(ApiError::RateLimited { reset_at: Some(9) })]).await;
+        let error = app.search(&SearchParams::default(), 0).await.unwrap_err();
+        assert_eq!(
+            serde_json::to_string(&error).unwrap(),
+            r#"{"kind":"rateLimited","resetAt":9}"#
+        );
+    }
+}

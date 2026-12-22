@@ -1,0 +1,6 @@
+target/
+node_modules/
+dist/
+
+# Capturas de tela locais
+/tela-*.png
