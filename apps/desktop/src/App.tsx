@@ -13,6 +13,8 @@ import Home from "./Home";
 import { initialLocale, messages, type Locale } from "./i18n";
 import Library from "./Library";
 import News from "./News";
+import type { NewsItem } from "./newsData";
+import NewsPage from "./NewsPage";
 import { useProgress } from "./progress";
 import Profile from "./Profile";
 import ProjectPage from "./ProjectPage";
@@ -26,6 +28,8 @@ export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [tab, setTab] = useState<Tab>("home");
   const [repo, setRepo] = useState<Repo | null>(null);
+  const [article, setArticle] = useState<NewsItem | null>(null);
+  const [newsOpened, setNewsOpened] = useState(false);
   const [request, setRequest] = useState<Partial<SearchParams> | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const { available, account, setAccount } = useAccount(tab);
@@ -41,6 +45,8 @@ export default function App() {
   function go(next: Tab) {
     setTab(next);
     setRepo(null);
+    setArticle(null);
+    if (next === "news") setNewsOpened(true);
   }
 
   function search(params: Partial<SearchParams>) {
@@ -117,7 +123,11 @@ export default function App() {
         )}
         {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
         {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
-        {tab === "news" && !repo && <News t={t} locale={locale} onOpen={setRepo} onLink={openLink} />}
+        {/* Depois de aberta, a lista continua montada para preservar os filtros e a rolagem. */}
+        {newsOpened && <News t={t} locale={locale} hidden={tab !== "news" || repo !== null || article !== null}
+          onOpen={setArticle} onLink={openLink} />}
+        {article && !repo && <NewsPage key={article.id} item={article} t={t} locale={locale}
+          onBack={() => setArticle(null)} onOpen={setArticle} onRepo={setRepo} onLink={openLink} />}
         {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale}
           canLogin={available} account={account} onAccount={setAccount} onLink={openLink} />}
         {tab === "profile" && !repo && (account

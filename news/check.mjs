@@ -30,6 +30,8 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith(".json"))) {
   for (const item of edition.items) {
     both(`título de ${item.url}`, item.title);
     both(`resumo de ${item.url}`, item.summary);
+    const [pt, en] = ["pt-BR", "en"].map((locale) => item.body?.[locale]?.filter((text) => text.trim()).length ?? 0);
+    if (pt < 3 || pt !== en) fail(`texto completo de ${item.id}: ${pt} parágrafos em pt-BR e ${en} em en`);
     if (!TOPICS.includes(item.topic)) fail(`tema desconhecido: ${item.topic}`);
     if (!/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id)) fail(`id inválido ou repetido: ${item.id}`);
     ids.add(item.id);
@@ -39,6 +41,10 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith(".json"))) {
     if (item.repo && !/^[\w.-]+\/[\w.-]+$/.test(item.repo)) fail(`repositório inválido: ${item.repo}`);
     if (urls.has(item.url)) fail(`link repetido: ${item.url}`);
     urls.add(item.url);
+    for (const { name, url } of item.sources ?? []) {
+      if (!name || !url?.startsWith("https://")) fail(`outra fonte inválida em ${item.id}`);
+      urls.add(url);
+    }
   }
   const highlights = edition.items.filter((item) => item.highlight);
   if (highlights.length !== 3) fail("a edição precisa de 3 destaques");

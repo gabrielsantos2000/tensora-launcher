@@ -98,6 +98,7 @@ Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs
 - F3.4 Uma pessoa aprova cada edição antes de publicar.
 - Relevância decide a seleção: impacto em quem programa, repercussão e número de fontes. Nenhuma empresa domina a edição: até 3 manchetes por empresa, e só 1 entre os 3 destaques.
 - Filtrar as notícias por tema e por fonte.
+- O cartão abre a página da notícia, com ilustração, resumo, texto completo próprio (3 ou mais parágrafos por idioma), outras fontes consultadas, "Ler na íntegra" e outras 3 notícias da edição, primeiro as do mesmo tema. Curtidas e comentários entram nela na fase 2.
 - Cada notícia tem uma ilustração própria em `editions/art/<id>.svg` (320 × 180, fundo transparente, sem logos de terceiros). O app a desenha em pontos.
 - As edições ficam em `apps/desktop/src/editions/` e vão junto com o app. `news/collect.mjs` reúne as candidatas e `news/check.mjs` confere a edição.
 - Site que recusa leitura automática entra só com o que o próprio feed informa.

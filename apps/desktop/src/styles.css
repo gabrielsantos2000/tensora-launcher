@@ -419,12 +419,25 @@ img.setting-icon { object-fit: cover; }
 .news-text { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 18px; }
 .news-list h3 { font-size: 17px; line-height: 1.35; }
 .news-text > p:not(.meta) { color: var(--text-secondary); line-height: 1.6; }
-.news-text .actions { margin-top: auto; padding-top: 6px; }
+.news-text .actions { position: relative; z-index: 1; width: fit-content; margin-top: auto; padding-top: 6px; }
 @media (min-width: 1000px) {
   .top-news { grid-template-columns: 1fr 1fr; }
-  .top-news .card:first-child { grid-column: 1 / -1; flex-direction: row; align-items: stretch; background: #000; }
-  .top-news .card:first-child .dot-art { width: 58%; align-self: center; }
-  .top-news .card:first-child .news-text { justify-content: center; padding: 28px; background: var(--bg-surface); }
-  .top-news .card:first-child h3 { font-size: 26px; line-height: 1.25; }
-  .top-news .card:first-child .actions { margin-top: 0; }
+  .top-news li:first-child { grid-column: 1 / -1; }
+  .top-news li:first-child .card { flex-direction: row; align-items: stretch; background: #000; }
+  .top-news li:first-child .card .dot-art { width: 58%; align-self: center; }
+  .top-news li:first-child .card .news-text { justify-content: center; padding: 28px; background: var(--bg-surface); }
+  .top-news li:first-child .card h3 { font-size: 26px; line-height: 1.25; }
+  .top-news li:first-child .card .actions { margin-top: 0; }
 }
+
+/* Página da notícia */
+.news-page { padding: 0 0 32px; }
+.news-cover { position: relative; background: #000; border-bottom: 1px solid var(--border-default); }
+.news-cover .dot-art { width: min(100%, 760px); margin: 0 auto; }
+.news-cover .glass { position: absolute; top: 20px; left: 24px; }
+.news-article { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; padding: 32px 24px 44px; }
+.news-article h1 { font-size: 36px; line-height: 1.2; text-wrap: balance; }
+.news-article > p:not(.meta, .notice) { font-size: 17px; line-height: 1.7; color: var(--text-secondary); }
+.news-article > .news-summary:not(.meta, .notice) { font-size: 19px; color: var(--text-primary); }
+.news-related { padding: 0 24px; }
+.news-related .news-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
