@@ -1,18 +1,22 @@
-import { BookMarked, Bot, House, Languages, LayoutGrid, LoaderCircle } from "lucide-react";
+import { BookMarked, Bot, House, Languages, LayoutGrid, LoaderCircle, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Repo } from "./api";
 import mark from "./brand/mark.svg";
 import wordmark from "./brand/wordmark.svg";
+import Achievements from "./Achievements";
 import Agents from "./Agents";
+import { LevelBadge } from "./Badge";
 import Discover from "./Discover";
 import Home from "./Home";
 import { initialLocale, messages, type Locale } from "./i18n";
 import Library from "./Library";
+import { useProgress } from "./progress";
 import ProjectPage from "./ProjectPage";
+import Rewards from "./Rewards";
 import { useClones } from "./useClones";
 
-type Tab = "home" | "catalog" | "library" | "agents";
+type Tab = "home" | "catalog" | "library" | "agents" | "achievements";
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
@@ -21,6 +25,7 @@ export default function App() {
   const [homeSearch, setHomeSearch] = useState<{ text: string } | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const { clones, start, cancel } = useClones();
+  const { progress, rewards, dismiss } = useProgress();
   const t = messages[locale];
 
   useEffect(() => {
@@ -44,6 +49,7 @@ export default function App() {
     { id: "catalog", label: t.title, Icon: LayoutGrid },
     { id: "library", label: t.library, Icon: BookMarked },
     { id: "agents", label: t.agents, Icon: Bot },
+    { id: "achievements", label: t.achievements, Icon: Trophy },
   ] as const;
 
   return (
@@ -65,11 +71,24 @@ export default function App() {
             <LoaderCircle className="spin" aria-hidden /> <span>{t.cloning}: {running}</span>
           </p>
         )}
-        <button type="button" className="language" lang={locale === "en" ? "pt-BR" : "en"}
-          title={locale === "en" ? "Português" : "English"}
-          onClick={() => setLocale(locale === "en" ? "pt-BR" : "en")}>
-          <Languages aria-hidden /> <span>{locale === "en" ? "Português" : "English"}</span>
-        </button>
+        <div className="sidebar-end">
+          {progress && (
+            <button type="button" className="level-button" onClick={() => go("achievements")}
+              title={`${t.level} ${progress.level}: ${progress.xp} / ${progress.nextLevelXp} XP`}>
+              <LevelBadge level={progress.level} />
+              <span>
+                {t.level} {progress.level}
+                <progress aria-hidden max={progress.nextLevelXp - progress.levelXp} value={progress.xp - progress.levelXp} />
+                <small>{progress.xp} / {progress.nextLevelXp} XP</small>
+              </span>
+            </button>
+          )}
+          <button type="button" className="language" lang={locale === "en" ? "pt-BR" : "en"}
+            title={locale === "en" ? "Português" : "English"}
+            onClick={() => setLocale(locale === "en" ? "pt-BR" : "en")}>
+            <Languages aria-hidden /> <span>{locale === "en" ? "Português" : "English"}</span>
+          </button>
+        </div>
       </aside>
 
       <div className="content">
@@ -84,8 +103,10 @@ export default function App() {
             onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} onAgents={() => go("agents")} />
         )}
         {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
+        {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
         {tab === "library" && !repo && <Library t={t} locale={locale} />}
       </div>
+      <Rewards rewards={rewards} t={t} onDismiss={dismiss} />
     </div>
   );
 }

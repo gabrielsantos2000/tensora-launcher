@@ -19,7 +19,7 @@ use tensora_domain::{CloneProgress, split_full_name};
 use tensora_storage::ExtensionRow;
 
 use crate::{
-    AppError, Launcher,
+    AppError, Launcher, Reward,
     library::{blocking, github_url},
 };
 
@@ -104,7 +104,7 @@ pub(crate) fn json<T: Serialize>(value: &T) -> Result<String, AppError> {
     serde_json::to_string(value).map_err(AppError::unexpected)
 }
 
-fn agents_of(row: &ExtensionRow) -> Vec<Agent> {
+pub(crate) fn agents_of(row: &ExtensionRow) -> Vec<Agent> {
     serde_json::from_str(&row.agents).unwrap_or_default()
 }
 
@@ -259,7 +259,7 @@ impl<A> Launcher<A> {
     }
 
     /// Instala exatamente o plano revisado.
-    pub async fn apply_plan(&self, id: u64, now: i64) -> Result<(), AppError> {
+    pub async fn apply_plan(&self, id: u64, now: i64) -> Result<Reward, AppError> {
         let pending = self.pending.plan.lock().unwrap().take_if(|p| p.id == id);
         let pending = pending.ok_or(AppError::PlanOutdated)?;
         let (plan, project) = match pending.work {
@@ -301,6 +301,7 @@ impl<A> Launcher<A> {
             });
         }
 
+        let new = plan.steps.iter().any(|s| s.action == Action::Install);
         let root = self.source_dir(&pending.source)?;
         let applied = blocking(move || Ok(tensora_agents::apply(&plan, &root)?)).await?;
         if let Err(error) = self.storage.extensions_put(&rows).await {
@@ -315,7 +316,12 @@ impl<A> Launcher<A> {
             applied.finish(|old| trash(old).is_ok());
             Ok(())
         })
-        .await
+        .await?;
+        Ok(if new {
+            self.reward_extension(&pending.source, now).await
+        } else {
+            Reward::default()
+        })
     }
 
     pub async fn extensions(&self) -> Result<Vec<Extension>, AppError> {

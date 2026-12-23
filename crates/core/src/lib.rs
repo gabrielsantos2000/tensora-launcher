@@ -5,6 +5,7 @@ mod error;
 mod extensions;
 mod library;
 mod plugins;
+mod progress;
 
 use std::future::Future;
 
@@ -15,6 +16,7 @@ pub use extensions::{Extension, ExtensionState, Paths, PlanView, SkillSource};
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
 pub use plugins::{InstalledPluginView, PluginState};
+pub use progress::{ProgressView, Reward};
 use serde::{Serialize, de::DeserializeOwned};
 use tensora_domain::{ExtensionHint, SearchParams, SearchResults, split_full_name};
 use tensora_github::{ApiError, Fetched, GithubClient};

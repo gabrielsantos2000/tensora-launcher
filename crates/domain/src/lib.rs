@@ -1,5 +1,8 @@
 //! Tipos e regras puras. Não acessa rede, disco ou banco.
 
+mod progress;
+
+pub use progress::*;
 use serde::{Deserialize, Serialize};
 
 pub const PER_PAGE: u32 = 30;

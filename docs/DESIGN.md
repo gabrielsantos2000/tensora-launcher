@@ -7,7 +7,7 @@ Resumo do Design System 1.0, como aplicado no app. O nome completo é Tensora La
 - Escuro e com pouco ruído: cerca de 60% preto, 30% roxo escuro e 10% roxo de destaque.
 - Roxo fechado (`#6F5B86`) como assinatura, sem neon nem gradientes em excesso.
 - Dourado (`#C6A86A`) só para raridade e reconhecimento. Estrelas do GitHub não são douradas. A exceção é o próprio símbolo.
-- Raridades: Comum cinza, Incomum verde, Rara azul, Épica roxa, Lendária dourada, sempre com o nome escrito.
+- Raridades: Comum cinza, Incomum verde, Rara azul, Épica roxa, Lendária dourada, sempre com o nome escrito. As cores são os tokens `--rarity-*`; insígnias bloqueadas ficam apagadas e continuam com a raridade escrita.
 
 ## Onde fica cada coisa
 

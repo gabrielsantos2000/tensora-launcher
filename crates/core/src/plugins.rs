@@ -14,7 +14,7 @@ use tensora_domain::CloneProgress;
 use tensora_storage::PluginRow;
 
 use crate::{
-    AppError, Launcher,
+    AppError, Launcher, Reward,
     extensions::{PlanView, Work, json, text},
     library::blocking,
 };
@@ -133,9 +133,9 @@ impl<A> Launcher<A> {
         plan: PluginPlan,
         commit: String,
         now: i64,
-    ) -> Result<(), AppError> {
+    ) -> Result<Reward, AppError> {
         if plan.step.action == Action::Conflict {
-            return Ok(());
+            return Ok(Reward::default());
         }
         let row = PluginRow {
             id: 0,
@@ -162,7 +162,11 @@ impl<A> Launcher<A> {
             }
             return Err(error.into());
         }
-        Ok(())
+        Ok(if new {
+            self.reward_extension(&row.source, now).await
+        } else {
+            Reward::default()
+        })
     }
 
     pub async fn plugins(&self) -> Result<Vec<InstalledPluginView>, AppError> {
@@ -245,12 +249,14 @@ impl<A> Launcher<A> {
         id: i64,
         agent: tensora_agents::Agent,
         now: i64,
-    ) -> Result<(), AppError> {
+    ) -> Result<Reward, AppError> {
+        let project = self.storage.project(id).await?;
         let path: PathBuf = self.project_path(id).await?;
         if !self.agents().iter().any(|a| a.agent == agent && a.command) {
             return Err(AppError::AgentMissing);
         }
         tensora_agents::open_agent(agent, &path).map_err(AgentError::from)?;
-        self.mark_used(id, now).await
+        self.mark_used(id, now).await?;
+        Ok(self.reward_open(&project, now).await)
     }
 }

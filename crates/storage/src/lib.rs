@@ -2,6 +2,7 @@
 
 mod extensions;
 mod plugins;
+mod progress;
 
 use std::path::Path;
 
@@ -10,6 +11,7 @@ use tensora_domain::Project;
 
 pub use extensions::ExtensionRow;
 pub use plugins::PluginRow;
+pub use progress::XpEvent;
 
 pub type Error = sqlx::Error;
 

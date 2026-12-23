@@ -158,6 +158,11 @@ pub fn head_commit(path: &Path) -> Option<String> {
     Some(repo.head().ok()?.peel_to_commit().ok()?.id().to_string())
 }
 
+pub fn last_commit_time(path: &Path) -> Option<i64> {
+    let repo = Repository::open(path).ok()?;
+    Some(repo.head().ok()?.peel_to_commit().ok()?.time().seconds())
+}
+
 /// Cria um commit com tudo o que há na pasta. Só para testes de outros crates.
 #[doc(hidden)]
 pub fn commit_all(path: &Path) -> Result<(), git2::Error> {

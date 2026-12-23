@@ -15,7 +15,7 @@ use tensora_domain::{CloneProgress, Project, UpdateStatus, split_full_name};
 use tensora_storage::NewProject;
 
 use crate::{
-    AppError, Launcher,
+    AppError, Launcher, Reward,
     editors::{self, Editor},
 };
 
@@ -111,11 +111,12 @@ impl<A> Launcher<A> {
         request: CloneRequest,
         now: i64,
         on_progress: impl FnMut(CloneProgress) + Send + 'static,
-    ) -> Result<Project, AppError> {
+    ) -> Result<Reward, AppError> {
         split_full_name(&request.full_name)
             .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
         let url = github_url(&request.full_name);
-        self.clone_from(url, request, now, on_progress).await
+        self.clone_from(url, request, now, on_progress).await?;
+        Ok(self.reward_clone(now).await)
     }
 
     async fn clone_from(
@@ -250,7 +251,8 @@ impl<A> Launcher<A> {
         Ok(self.storage.setting_put(EDITOR_KEY, id).await?)
     }
 
-    pub async fn open_in_editor(&self, id: i64, now: i64) -> Result<(), AppError> {
+    pub async fn open_in_editor(&self, id: i64, now: i64) -> Result<Reward, AppError> {
+        let project = self.storage.project(id).await?;
         let path = self.project_path(id).await?;
         let choice = self.editors().await?;
         let editor = choice
@@ -259,7 +261,8 @@ impl<A> Launcher<A> {
             .find(|e| Some(e.id) == choice.selected)
             .ok_or(AppError::EditorMissing)?;
         editors::open(editor, &path).map_err(AppError::unexpected)?;
-        self.mark_used(id, now).await
+        self.mark_used(id, now).await?;
+        Ok(self.reward_open(&project, now).await)
     }
 }
 

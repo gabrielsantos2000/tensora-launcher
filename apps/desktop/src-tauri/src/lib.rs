@@ -3,15 +3,15 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use tauri::{AppHandle, Manager, State, ipc::Channel};
+use tauri::{AppHandle, Emitter, Manager, State, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus};
 use tensora_core::{
     AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView, Launcher, LibraryItem,
-    Paths, PlanView, SearchOutcome, SkillSource,
+    Paths, PlanView, ProgressView, Reward, SearchOutcome, SkillSource,
 };
-use tensora_domain::{CloneProgress, ExtensionHint, Project, SearchParams, UpdateStatus};
+use tensora_domain::{CloneProgress, ExtensionHint, SearchParams, UpdateStatus};
 use tensora_github::GithubClient;
 use tensora_storage::Storage;
 
@@ -35,6 +35,18 @@ fn throttled(channel: Channel<CloneProgress>) -> impl FnMut(CloneProgress) + Sen
             let _ = channel.send(progress);
         }
     }
+}
+
+/// Avisa a interface sobre XP e conquistas, de qualquer tela.
+fn announce(handle: &AppHandle, reward: Reward) {
+    if !reward.is_empty() {
+        let _ = handle.emit("reward", &reward);
+    }
+}
+
+#[tauri::command]
+async fn get_progress(app: State<'_, App>) -> Reply<ProgressView> {
+    app.progress(now()).await
 }
 
 #[tauri::command]
@@ -70,12 +82,16 @@ async fn pick_folder(handle: AppHandle, start: Option<String>) -> Reply<Option<S
 
 #[tauri::command]
 async fn clone_project(
+    handle: AppHandle,
     app: State<'_, App>,
     request: CloneRequest,
     on_progress: Channel<CloneProgress>,
-) -> Reply<Project> {
-    app.clone_project(request, now(), throttled(on_progress))
-        .await
+) -> Reply<()> {
+    let reward = app
+        .clone_project(request, now(), throttled(on_progress))
+        .await?;
+    announce(&handle, reward);
+    Ok(())
 }
 
 #[tauri::command]
@@ -124,8 +140,9 @@ async fn choose_editor(app: State<'_, App>, id: String) -> Reply<()> {
 }
 
 #[tauri::command]
-async fn open_in_editor(app: State<'_, App>, id: i64) -> Reply<()> {
-    app.open_in_editor(id, now()).await
+async fn open_in_editor(handle: AppHandle, app: State<'_, App>, id: i64) -> Reply<()> {
+    announce(&handle, app.open_in_editor(id, now()).await?);
+    Ok(())
 }
 
 #[tauri::command]
@@ -177,8 +194,9 @@ async fn plan_skills(
 }
 
 #[tauri::command]
-async fn apply_plan(app: State<'_, App>, id: u64) -> Reply<()> {
-    app.apply_plan(id, now()).await
+async fn apply_plan(handle: AppHandle, app: State<'_, App>, id: u64) -> Reply<()> {
+    announce(&handle, app.apply_plan(id, now()).await?);
+    Ok(())
 }
 
 #[tauri::command]
@@ -211,8 +229,9 @@ async fn remove_plugin(app: State<'_, App>, id: i64) -> Reply<()> {
 }
 
 #[tauri::command]
-async fn open_in_agent(app: State<'_, App>, id: i64, agent: Agent) -> Reply<()> {
-    app.open_in_agent(id, agent, now()).await
+async fn open_in_agent(handle: AppHandle, app: State<'_, App>, id: i64, agent: Agent) -> Reply<()> {
+    announce(&handle, app.open_in_agent(id, agent, now()).await?);
+    Ok(())
 }
 
 #[tauri::command]
@@ -316,7 +335,8 @@ pub fn run() {
             get_plugins,
             plan_plugin_update,
             remove_plugin,
-            open_in_agent
+            open_in_agent,
+            get_progress
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");

@@ -146,10 +146,13 @@ Existem dois saldos, porque eventos locais podem ser falsificados:
 - Só clonar, abrir o app ou comentar não dá pontos.
 - "Explorar uma linguagem" é abrir um projeto clonado cuja linguagem principal, segundo o GitHub, seja nova para o usuário.
 - O total para atingir o nível `n` é `50 × n × (n − 1)`: nível 2 com 100, nível 5 com 1.000, nível 10 com 4.500.
+- O dia é o do relógio local. Acima do limite diário, a ação conta para as conquistas, mas vale 0 XP; repetida em outro dia, recebe os pontos.
+- Abrir só a pasta do projeto não dá pontos.
+- Um erro ao registrar XP nunca impede a ação principal.
 - Pontos de conteúdo removido pela moderação são revertidos.
-- Sequências contam semanas ativas, não dias, e não geram punição.
+- Sequências contam semanas ativas, não dias, e não geram punição. Ainda não implementadas.
 
-**Conquistas iniciais:** Primeiro Clone, Poliglota (5 linguagens), Colecionador (10 projetos explorados), Arqueólogo (explorar um projeto sem commits há 2 anos), Agente Duplo (extensões em 2 agentes) e, na fase 2, Primeiro PR Aceito.
+**Conquistas iniciais:** Primeiro Clone (Comum), Poliglota (5 linguagens, Incomum), Colecionador (10 projetos explorados, Rara), Arqueólogo (explorar um projeto sem commits há 2 anos, Rara), Agente Duplo (extensões em 2 agentes, Lendária) e, na fase 2, Primeiro PR Aceito.
 
 ## 6. Arquitetura
 
