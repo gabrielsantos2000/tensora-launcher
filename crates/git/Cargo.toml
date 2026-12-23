@@ -1,10 +1,10 @@
 [package]
-name = "tansora-git"
+name = "tensora-git"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-tansora-domain.workspace = true
+tensora-domain.workspace = true
 thiserror.workspace = true
 git2 = { version = "0.20", default-features = false, features = ["https"] }
 

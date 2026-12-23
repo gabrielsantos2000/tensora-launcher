@@ -3981,74 +3981,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tansora"
-version = "0.1.0"
-dependencies = [
- "tansora-core",
- "tansora-domain",
- "tansora-github",
- "tansora-storage",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
-]
-
-[[package]]
-name = "tansora-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tansora-domain",
- "tansora-git",
- "tansora-github",
- "tansora-storage",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "trash",
- "which",
-]
-
-[[package]]
-name = "tansora-domain"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "tansora-git"
-version = "0.1.0"
-dependencies = [
- "git2",
- "tansora-domain",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "tansora-github"
-version = "0.1.0"
-dependencies = [
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "tansora-domain",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "tansora-storage"
-version = "0.1.0"
-dependencies = [
- "sqlx",
- "tansora-domain",
- "tokio",
-]
-
-[[package]]
 name = "tao"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4413,6 +4345,74 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5fed54709c5b3a53d09bb1c113ea4f5ceafd1e772ddcb0030a82e1d56c087b08"
 dependencies = [
  "new_debug_unreachable",
+]
+
+[[package]]
+name = "tensora"
+version = "0.1.0"
+dependencies = [
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tensora-core",
+ "tensora-domain",
+ "tensora-github",
+ "tensora-storage",
+]
+
+[[package]]
+name = "tensora-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tensora-domain",
+ "tensora-git",
+ "tensora-github",
+ "tensora-storage",
+ "thiserror 2.0.21",
+ "tokio",
+ "trash",
+ "which",
+]
+
+[[package]]
+name = "tensora-domain"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "tensora-git"
+version = "0.1.0"
+dependencies = [
+ "git2",
+ "tempfile",
+ "tensora-domain",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tensora-github"
+version = "0.1.0"
+dependencies = [
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "tensora-domain",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tensora-storage"
+version = "0.1.0"
+dependencies = [
+ "sqlx",
+ "tensora-domain",
+ "tokio",
 ]
 
 [[package]]

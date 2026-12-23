@@ -12,7 +12,7 @@ use git2::{
     Repository, StatusOptions,
     build::{CheckoutBuilder, RepoBuilder},
 };
-use tansora_domain::{CloneProgress, UpdateStatus};
+use tensora_domain::{CloneProgress, UpdateStatus};
 
 #[derive(Debug, thiserror::Error)]
 pub enum GitError {
@@ -181,7 +181,7 @@ pub fn update(path: &Path) -> Result<(), GitError> {
             git2::ErrorCode::Conflict => GitError::LocalChanges,
             _ => error.into(),
         })?;
-    repo.head()?.set_target(latest.id(), "tansora: atualizar")?;
+    repo.head()?.set_target(latest.id(), "tensora: atualizar")?;
     Ok(())
 }
 

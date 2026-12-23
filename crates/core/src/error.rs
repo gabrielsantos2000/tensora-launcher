@@ -1,6 +1,6 @@
 use serde::Serialize;
-use tansora_git::GitError;
-use tansora_github::ApiError;
+use tensora_git::GitError;
+use tensora_github::ApiError;
 
 /// Erro com um código estável; a interface traduz a mensagem.
 #[derive(Debug, PartialEq, Serialize, thiserror::Error)]
@@ -68,8 +68,8 @@ impl From<GitError> for AppError {
     }
 }
 
-impl From<tansora_storage::Error> for AppError {
-    fn from(error: tansora_storage::Error) -> Self {
+impl From<tensora_storage::Error> for AppError {
+    fn from(error: tensora_storage::Error) -> Self {
         Self::unexpected(error)
     }
 }

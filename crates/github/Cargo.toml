@@ -1,10 +1,10 @@
 [package]
-name = "tansora-github"
+name = "tensora-github"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-tansora-domain.workspace = true
+tensora-domain.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls"] }

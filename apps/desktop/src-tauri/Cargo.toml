@@ -1,22 +1,22 @@
 [package]
-name = "tansora"
+name = "tensora"
 description = "Explore beyond the code."
 version.workspace = true
 edition.workspace = true
 
 [lib]
 # Nome diferente do binário para evitar conflito no Windows (rust-lang/cargo#8519).
-name = "tansora_lib"
+name = "tensora_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tansora-core.workspace = true
-tansora-domain.workspace = true
-tansora-github.workspace = true
-tansora-storage.workspace = true
+tensora-core.workspace = true
+tensora-domain.workspace = true
+tensora-github.workspace = true
+tensora-storage.workspace = true
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"

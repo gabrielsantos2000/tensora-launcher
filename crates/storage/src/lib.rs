@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
-use tansora_domain::Project;
+use tensora_domain::Project;
 
 pub type Error = sqlx::Error;
 

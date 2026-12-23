@@ -11,9 +11,9 @@ pub use error::AppError;
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
 use serde::{Serialize, de::DeserializeOwned};
-use tansora_domain::{SearchParams, SearchResults, split_full_name};
-use tansora_github::{ApiError, Fetched, GithubClient};
-use tansora_storage::{CacheEntry, Storage};
+use tensora_domain::{SearchParams, SearchResults, split_full_name};
+use tensora_github::{ApiError, Fetched, GithubClient};
+use tensora_storage::{CacheEntry, Storage};
 
 const FRESH_SECONDS: i64 = 10 * 60;
 const KEEP_SECONDS: i64 = 30 * 24 * 60 * 60;

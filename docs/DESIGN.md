@@ -1,6 +1,6 @@
-# Identidade visual do Tansora
+# Identidade visual do Tensora Launcher
 
-Resumo do Design System 1.0, como aplicado no app. Slogan: **Explore beyond the code.** Assinatura: Discover · Build · Evolve.
+Resumo do Design System 1.0, como aplicado no app. O nome completo é Tensora Launcher; o logo usa só TENSORA. Slogan: **Explore beyond the code.** Assinatura: Discover · Build · Evolve.
 
 ## Princípios
 

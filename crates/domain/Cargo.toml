@@ -1,5 +1,5 @@
 [package]
-name = "tansora-domain"
+name = "tensora-domain"
 version.workspace = true
 edition.workspace = true
 

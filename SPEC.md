@@ -1,4 +1,4 @@
-# Tansora: especificação do projeto
+# Tensora Launcher: especificação do projeto
 
 Versão 0.4, 22/12/2026. Rascunho para revisão.
 
@@ -254,7 +254,7 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 
 ## 9. Decisões
 
-**Tomadas:** nome Tansora e identidade em [docs/DESIGN.md](docs/DESIGN.md); Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
+**Tomadas:** nome Tensora Launcher e identidade em [docs/DESIGN.md](docs/DESIGN.md); Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
 
 **Em aberto:**
 

@@ -11,8 +11,8 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use tansora_domain::{CloneProgress, Project, UpdateStatus, split_full_name};
-use tansora_storage::NewProject;
+use tensora_domain::{CloneProgress, Project, UpdateStatus, split_full_name};
+use tensora_storage::NewProject;
 
 use crate::{
     AppError, Launcher,
@@ -143,7 +143,7 @@ impl<A> Launcher<A> {
             .await?;
         // `active` vai junto: a clonagem só sai da lista quando a thread termina.
         blocking(move || {
-            Ok(tansora_git::clone(
+            Ok(tensora_git::clone(
                 &url,
                 &target,
                 &active.cancelled,
@@ -187,7 +187,7 @@ impl<A> Launcher<A> {
 
     fn verify(&self, project: Project, url: fn(&str) -> String) -> Result<PathBuf, AppError> {
         let path = PathBuf::from(project.path);
-        if tansora_git::origin_url(&path).as_deref() != Some(&url(&project.full_name)) {
+        if tensora_git::origin_url(&path).as_deref() != Some(&url(&project.full_name)) {
             return Err(AppError::FolderChanged);
         }
         Ok(path)
@@ -200,12 +200,12 @@ impl<A> Launcher<A> {
 
     pub async fn check_update(&self, id: i64) -> Result<UpdateStatus, AppError> {
         let path = self.project_path(id).await?;
-        blocking(move || Ok(tansora_git::check(&path)?)).await
+        blocking(move || Ok(tensora_git::check(&path)?)).await
     }
 
     pub async fn update_project(&self, id: i64) -> Result<(), AppError> {
         let path = self.project_path(id).await?;
-        blocking(move || Ok(tansora_git::update(&path)?)).await
+        blocking(move || Ok(tensora_git::update(&path)?)).await
     }
 
     pub async fn mark_used(&self, id: i64, now: i64) -> Result<(), AppError> {
@@ -265,7 +265,7 @@ impl<A> Launcher<A> {
 
 #[cfg(test)]
 mod tests {
-    use tansora_storage::Storage;
+    use tensora_storage::Storage;
 
     use super::*;
 

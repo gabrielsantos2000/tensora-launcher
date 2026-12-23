@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use reqwest::{StatusCode, header};
 use serde::Deserialize;
-use tansora_domain::{PER_PAGE, Repo, SearchParams, SearchResults};
+use tensora_domain::{PER_PAGE, Repo, SearchParams, SearchResults};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -31,7 +31,7 @@ pub struct GithubClient {
 impl GithubClient {
     pub fn new() -> Result<Self, ApiError> {
         let http = reqwest::Client::builder()
-            .user_agent("tansora")
+            .user_agent("tensora")
             .timeout(Duration::from_secs(15))
             .build()
             .map_err(|e| ApiError::Unexpected(e.to_string()))?;

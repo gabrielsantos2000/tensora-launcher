@@ -49,7 +49,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           <img className="mark" src={mark} alt="" />
-          <img className="wordmark" src={wordmark} alt="Tansora" />
+          <img className="wordmark" src={wordmark} alt="Tensora Launcher" />
         </div>
         <nav>
           {items.map(({ id, label, Icon }) => (

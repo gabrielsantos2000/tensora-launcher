@@ -1,4 +1,4 @@
-# Tansora
+# Tensora Launcher
 
 **Explore beyond the code.**
 

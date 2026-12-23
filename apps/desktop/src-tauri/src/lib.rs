@@ -3,13 +3,13 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use tansora_core::{AppError, CloneRequest, EditorChoice, Launcher, LibraryItem, SearchOutcome};
-use tansora_domain::{CloneProgress, Project, SearchParams, UpdateStatus};
-use tansora_github::GithubClient;
-use tansora_storage::Storage;
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tensora_core::{AppError, CloneRequest, EditorChoice, Launcher, LibraryItem, SearchOutcome};
+use tensora_domain::{CloneProgress, Project, SearchParams, UpdateStatus};
+use tensora_github::GithubClient;
+use tensora_storage::Storage;
 
 type App = Launcher<GithubClient>;
 type Reply<T> = Result<T, AppError>;
@@ -133,7 +133,7 @@ async fn open_folder(handle: AppHandle, app: State<'_, App>, id: i64) -> Reply<(
 fn data_dir(handle: &AppHandle) -> tauri::Result<PathBuf> {
     // Permite testar sem tocar nos dados reais. Só existe em compilações de desenvolvimento.
     #[cfg(debug_assertions)]
-    if let Some(dir) = std::env::var_os("TANSORA_DATA_DIR") {
+    if let Some(dir) = std::env::var_os("TENSORA_DATA_DIR") {
         return Ok(dir.into());
     }
     handle.path().app_data_dir()
@@ -147,7 +147,7 @@ pub fn run() {
             let dir = data_dir(app.handle())?;
             std::fs::create_dir_all(&dir)?;
             let launcher = tauri::async_runtime::block_on(async {
-                let storage = Storage::open(&dir.join("tansora.db")).await?;
+                let storage = Storage::open(&dir.join("tensora.db")).await?;
                 let launcher = Launcher::new(GithubClient::new()?, storage);
                 launcher.clean_cache(now()).await?;
                 Ok::<_, Box<dyn std::error::Error>>(launcher)
