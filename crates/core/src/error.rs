@@ -54,6 +54,14 @@ pub enum AppError {
     /// Mensagem do próprio Claude Code, sem tradução.
     #[error("{detail}")]
     ClaudeFailed { detail: String },
+    #[error("o agente demorou demais")]
+    AgentTimeout,
+    /// O agente respondeu fora do formato pedido.
+    #[error("resposta do agente não entendida")]
+    AgentUnclear,
+    /// Mensagem do próprio agente, sem tradução.
+    #[error("{detail}")]
+    AgentFailed { detail: String },
     #[error("login recusado")]
     LoginDenied,
     #[error("o código de login venceu")]
@@ -93,6 +101,10 @@ impl From<AgentError> for AppError {
             AgentError::ClaudeMissing => Self::ClaudeMissing,
             AgentError::MarketplaceTaken(name) => Self::MarketplaceTaken { name },
             AgentError::Cli(detail) => Self::ClaudeFailed { detail },
+            AgentError::AgentMissing => Self::AgentMissing,
+            AgentError::TimedOut => Self::AgentTimeout,
+            AgentError::Cancelled => Self::Cancelled,
+            AgentError::Failed(detail) => Self::AgentFailed { detail },
             AgentError::Io(_) => Self::unexpected(error),
         }
     }

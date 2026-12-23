@@ -1,4 +1,4 @@
-import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Newspaper, Settings as Gear, Trophy } from "lucide-react";
+import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Newspaper, Settings as Gear, Sparkles, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useAccount } from "./account";
@@ -7,6 +7,7 @@ import mark from "./brand/mark.svg";
 import wordmark from "./brand/wordmark.svg";
 import Achievements from "./Achievements";
 import Agents from "./Agents";
+import Assistant from "./Assistant";
 import { LevelBadge } from "./Badge";
 import Discover from "./Discover";
 import Home from "./Home";
@@ -30,6 +31,7 @@ export default function App() {
   const [repo, setRepo] = useState<Repo | null>(null);
   const [article, setArticle] = useState<NewsItem | null>(null);
   const [newsOpened, setNewsOpened] = useState(false);
+  const [chat, setChat] = useState(() => localStorage.getItem("assistant") === "open");
   const [request, setRequest] = useState<Partial<SearchParams> | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const { available, account, setAccount } = useAccount(tab);
@@ -41,6 +43,18 @@ export default function App() {
     document.documentElement.lang = locale;
     localStorage.setItem("locale", locale);
   }, [locale]);
+
+  useEffect(() => localStorage.setItem("assistant", chat ? "open" : "closed"), [chat]);
+
+  useEffect(() => {
+    function toggle(event: KeyboardEvent) {
+      if (!event.ctrlKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== "l") return;
+      event.preventDefault();
+      setChat((open) => !open);
+    }
+    window.addEventListener("keydown", toggle);
+    return () => window.removeEventListener("keydown", toggle);
+  }, []);
 
   function go(next: Tab) {
     setTab(next);
@@ -133,8 +147,18 @@ export default function App() {
         {tab === "profile" && !repo && (account
           ? <Profile account={account} progress={progress} t={t} locale={locale} onOpen={setRepo} onLink={openLink} onTab={go} />
           : <p className="empty">{t.noAccount}</p>)}
-        {tab === "library" && !repo && <Library t={t} locale={locale} />}
+        {tab === "library" && !repo && <Library t={t} locale={locale} onOpen={setRepo} />}
       </div>
+      {!chat && (
+        <div className="rail">
+          <button type="button" className="quiet icon" onClick={() => setChat(true)} aria-label={t.openAssistant} title={`${t.openAssistant} (Ctrl+L)`}>
+            <Sparkles aria-hidden />
+          </button>
+        </div>
+      )}
+      {/* Fechado, o painel continua montado para guardar a conversa. */}
+      <Assistant t={t} locale={locale} hidden={!chat} onClose={() => setChat(false)}
+        onOpen={setRepo} onSearch={search} onAgents={() => go("agents")} />
       <Rewards rewards={rewards} t={t} onDismiss={dismiss} />
     </div>
   );

@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { AgentId } from "./skills";
 
 export interface SearchParams {
   text: string;
@@ -37,14 +38,14 @@ export interface RepoDetails {
 
 export type AppError =
   | { kind: "rateLimited"; resetAt: number | null }
-  | { kind: "unexpected" | "claudeFailed"; detail: string }
+  | { kind: "unexpected" | "claudeFailed" | "agentFailed"; detail: string }
   | { kind: "duplicateSkill" | "skillUnsupported" | "marketplaceTaken"; name: string }
   | {
       kind:
         | "skillGone" | "planOutdated" | "outsideProject" | "passedReview" | "claudeMissing" | "agentMissing"
         | "offline" | "invalidQuery" | "parentMissing" | "folderExists" | "folderChanged"
         | "alreadyCloning" | "cancelled" | "localChanges" | "diverged" | "editorMissing"
-        | "loginDenied" | "loginExpired";
+        | "loginDenied" | "loginExpired" | "agentTimeout" | "agentUnclear";
     };
 
 export interface SearchOutcome {
@@ -61,6 +62,21 @@ export const MAX_PAGE = 34;
 
 export const searchRepos = (params: SearchParams) =>
   invoke<SearchOutcome>("search_repos", { params });
+
+export type AssistantSearch = Omit<SearchParams, "page">;
+
+export interface AssistantAnswer {
+  reply: string;
+  searches: AssistantSearch[];
+  repos: Repo[];
+}
+
+export const askAssistant = (
+  agent: AgentId,
+  history: { question: string; reply: string; searches: AssistantSearch[] }[],
+  question: string,
+) => invoke<AssistantAnswer>("ask_assistant", { agent, history, question, today: new Date().toLocaleDateString("sv") });
+export const cancelQuestion = () => invoke<void>("cancel_question");
 
 export function toAppError(error: unknown): AppError {
   if (typeof error === "object" && error !== null && "kind" in error) return error as AppError;

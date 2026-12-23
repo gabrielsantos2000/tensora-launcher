@@ -1,6 +1,7 @@
 //! Casos de uso do launcher.
 
 mod account;
+mod assistant;
 mod editors;
 mod error;
 mod extensions;
@@ -12,6 +13,8 @@ use std::future::Future;
 
 use account::PendingLogin;
 pub use account::{AccountView, LoginCode};
+use assistant::ActiveQuestion;
+pub use assistant::{Answer, AssistantSearch, Turn};
 pub use editors::Editor;
 pub use error::AppError;
 use extensions::PendingPlan;
@@ -109,6 +112,7 @@ pub struct Launcher<A> {
     paths: Paths,
     pending: PendingPlan,
     login: PendingLogin,
+    question: ActiveQuestion,
 }
 
 impl<A> Launcher<A> {
@@ -120,6 +124,7 @@ impl<A> Launcher<A> {
             paths,
             pending: PendingPlan::default(),
             login: PendingLogin::default(),
+            question: ActiveQuestion::default(),
         }
     }
 

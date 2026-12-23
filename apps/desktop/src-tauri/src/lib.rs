@@ -8,8 +8,9 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus};
 use tensora_core::{
-    AccountView, AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView, Launcher,
-    LibraryItem, LoginCode, Paths, PlanView, ProgressView, Reward, SearchOutcome, SkillSource,
+    AccountView, Answer, AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView,
+    Launcher, LibraryItem, LoginCode, Paths, PlanView, ProgressView, Reward, SearchOutcome,
+    SkillSource, Turn,
 };
 use tensora_domain::{
     Account, CloneProgress, ExtensionHint, Profile, Repo, RepoDetails, SearchParams, UpdateStatus,
@@ -94,6 +95,22 @@ async fn logout(app: State<'_, App>) -> Reply<()> {
 #[tauri::command]
 async fn search_repos(app: State<'_, App>, params: SearchParams) -> Reply<SearchOutcome> {
     app.search(&params, now()).await
+}
+
+#[tauri::command]
+async fn ask_assistant(
+    app: State<'_, App>,
+    agent: Agent,
+    history: Vec<Turn>,
+    question: String,
+    today: String,
+) -> Reply<Answer> {
+    app.ask(agent, &history, &question, &today, now()).await
+}
+
+#[tauri::command]
+fn cancel_question(app: State<'_, App>) {
+    app.cancel_question();
 }
 
 #[tauri::command]
@@ -382,6 +399,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             search_repos,
+            ask_assistant,
+            cancel_question,
             get_readme,
             get_clone_parent,
             pick_folder,

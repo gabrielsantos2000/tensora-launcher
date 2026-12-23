@@ -70,6 +70,7 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F1.12 Antes de instalar, mostrar origem, commit, arquivos de destino, scripts incluídos e comandos.
 - F1.13 Listar, atualizar e remover o que foi instalado pelo launcher. Atualizações mostram as diferenças.
 - F1.14 Abrir um projeto clonado no agente escolhido, em um terminal.
+- F1.19 Assistente, em um painel à direita que abre e fecha (Ctrl+L) sem sair da tela atual: conversar com o agente instalado para achar repositórios. O agente só transforma a conversa em até 3 buscas; o Tensora busca no GitHub e mostra até 12 projetos. Cada busca também abre no catálogo. A conversa não é salva.
 
 **Biblioteca**
 - F1.15 Listar projetos clonados com último uso e tamanho em disco.
@@ -267,6 +268,7 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 - O plano destaca scripts, hooks e servidores MCP incluídos. O app não afirma que uma extensão é "segura"; mostra o que ela contém.
 - Atualizações nunca são automáticas, porque uma extensão confiável pode mudar.
 - Caminhos vindos do repositório são validados: nada de `..`, caminhos absolutos ou links simbólicos para fora da pasta da skill.
+- No assistente, o agente roda sem ferramentas, em uma pasta própria do Tensora, e recebe só a conversa. Os resultados do GitHub não voltam para ele, porque descrição de repositório é conteúdo não confiável. O login é o do próprio agente: o Tensora não lê nem guarda credenciais dele.
 - Clonar não executa hooks nem scripts do repositório.
 - Abrir o projeto em um agente ou editor passa a valer as regras de confiança dessa ferramenta.
 - O README é conteúdo não confiável: HTML sanitizado, sem scripts, com CSP restritiva e links abertos no navegador.

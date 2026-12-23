@@ -10,10 +10,10 @@ code { font: 0.92em var(--font-code); color: var(--text-primary); }
 .lucide { width: 16px; height: 16px; stroke-width: 1.75; flex: none; }
 
 /* Estrutura */
-.app { height: 100vh; display: flex; padding: 8px 8px 8px 0; }
+.app { position: relative; height: 100vh; display: flex; padding: 8px 8px 8px 0; }
 /* O conteúdo é um painel destacado; a barra lateral fica no fundo. */
 .content {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; container: content / inline-size;
   background: var(--bg-panel); border: 1px solid var(--border-default); border-radius: var(--radius-large);
 }
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -87,6 +87,7 @@ label { display: grid; gap: 6px; font-size: 13px; color: var(--text-secondary); 
 .hero form { max-width: 520px; flex-wrap: nowrap; }
 .hero .search { flex: 1; }
 .planet { position: absolute; right: -70px; top: 0; height: 320px; }
+@container content (max-width: 760px) { .planet { right: -210px; } }
 .section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .section-title h2 { font-size: 19px; }
 
@@ -420,7 +421,7 @@ img.setting-icon { object-fit: cover; }
 .news-list h3 { font-size: 17px; line-height: 1.35; }
 .news-text > p:not(.meta) { color: var(--text-secondary); line-height: 1.6; }
 .news-text .actions { position: relative; z-index: 1; width: fit-content; margin-top: auto; padding-top: 6px; }
-@media (min-width: 1000px) {
+@container content (min-width: 760px) {
   .top-news { grid-template-columns: 1fr 1fr; }
   .top-news li:first-child { grid-column: 1 / -1; }
   .top-news li:first-child .card { flex-direction: row; align-items: stretch; background: #000; }
@@ -441,3 +442,55 @@ img.setting-icon { object-fit: cover; }
 .news-article > .news-summary:not(.meta, .notice) { font-size: 19px; color: var(--text-primary); }
 .news-related { padding: 0 24px; }
 .news-related .news-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+
+/* Assistente */
+.rail { flex: none; width: 48px; margin-right: -8px; padding-top: 6px; display: grid; align-content: start; justify-items: center; }
+.icon { width: 36px; height: 36px; padding: 0; flex: none; }
+.rail .icon .lucide { width: 20px; height: 20px; color: var(--brand-light); }
+.assistant {
+  position: relative; flex: none; margin-left: 8px; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-panel); border: 1px solid var(--border-default); border-radius: var(--radius-large);
+}
+/* Sem espaço para os dois, o painel fica por cima do conteúdo. */
+@media (max-width: 1000px) {
+  .assistant { position: absolute; top: 8px; right: 8px; bottom: 8px; z-index: 5; max-width: calc(100% - 88px); box-shadow: 0 0 40px var(--bg-primary); }
+}
+.grip { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; z-index: 1; cursor: col-resize; touch-action: none; }
+.grip:hover, .grip:focus-visible, .grip:active { background: var(--brand-primary); outline: none; }
+.assistant-top { display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--border-default); }
+.assistant-top h2 { flex: 1; display: flex; align-items: center; gap: 8px; }
+.assistant-top h2 .lucide { color: var(--brand-light); }
+.chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 16px; }
+.chat .repos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.chat .card { padding: 14px; }
+.chat .description { -webkit-line-clamp: 2; }
+.chat-start { margin: auto; display: grid; justify-items: center; gap: 16px; text-align: center; color: var(--text-secondary); }
+.chat-start > .lucide { width: 36px; height: 36px; color: var(--brand-light); }
+.chat-start h2 { font-size: 20px; color: var(--text-primary); }
+.chat-start .chips { justify-content: center; }
+.turns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
+.turns > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; scroll-margin-top: 6px; }
+.question {
+  justify-self: end; max-width: min(100%, 60ch); padding: 12px 16px; overflow-wrap: anywhere;
+  background: var(--brand-soft); border-radius: var(--radius-large);
+}
+.reply { max-width: 70ch; line-height: 1.6; overflow-wrap: anywhere; }
+.turns .notice { margin: 0; overflow-wrap: anywhere; }
+
+.chat .chips button { height: auto; min-height: 30px; padding: 5px 12px; white-space: normal; text-align: left; }
+.turns .chips { align-items: center; }
+.chips .lucide { width: 14px; height: 14px; }
+.thinking { color: var(--text-secondary); animation: pulse 1.4s ease-in-out infinite alternate; }
+.ask { display: grid; gap: 8px; padding: 0 12px 12px; }
+.ask-box { display: grid; gap: 6px; padding: 10px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-large); }
+.ask-box:focus-within { border-color: var(--brand-light); }
+.ask-box textarea {
+  width: 100%; max-height: 180px; padding: 2px 4px; resize: none; field-sizing: content;
+  font: inherit; color: var(--text-primary); background: none; border: 0; outline: 0;
+}
+.ask-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ask-tools label { display: flex; align-items: center; min-width: 0; }
+.ask-tools select { height: 32px; padding: 0 6px; background-color: transparent; border-color: transparent; }
+.ask-tools select option { background: var(--bg-elevated); }
+.ask-tools .icon { width: 32px; height: 32px; }
+.ask .hint { margin: 0; padding: 0 4px; font-size: 12px; }

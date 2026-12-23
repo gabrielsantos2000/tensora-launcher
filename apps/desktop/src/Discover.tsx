@@ -13,6 +13,9 @@ const LANGUAGES = [
 ];
 const STARS = [10, 100, 1000, 10000];
 
+/** Uma busca vinda de outra tela pode usar um valor fora da lista; ele precisa aparecer no filtro. */
+const withCurrent = <T,>(list: T[], value: T) => (!value || list.includes(value) ? list : [value, ...list]);
+
 interface Props {
   t: Messages;
   locale: Locale;
@@ -52,6 +55,7 @@ export default function Discover({ t, locale, hidden, onOpen, request }: Props) 
   useEffect(() => {
     if (!request) return;
     const params = { ...EMPTY_SEARCH, ...request };
+    params.language = LANGUAGES.find((l) => l.toLowerCase() === params.language.toLowerCase()) ?? params.language;
     setForm(params);
     void run(params);
   }, [request]);
@@ -88,7 +92,7 @@ export default function Discover({ t, locale, hidden, onOpen, request }: Props) 
             {t.language}
             <select value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
               <option value="">{t.anyLanguage}</option>
-              {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+              {withCurrent(LANGUAGES, form.language).map((l) => <option key={l}>{l}</option>)}
             </select>
           </label>
           <label>
@@ -100,9 +104,15 @@ export default function Discover({ t, locale, hidden, onOpen, request }: Props) 
             {t.stars}
             <select value={form.minStars} onChange={(e) => setForm({ ...form, minStars: Number(e.target.value) })}>
               <option value={0}>{t.anyStars}</option>
-              {STARS.map((s) => <option key={s} value={s}>{number.format(s)}+</option>)}
+              {withCurrent(STARS, form.minStars).map((s) => <option key={s} value={s}>{number.format(s)}+</option>)}
             </select>
           </label>
+          {form.createdAfter && (
+            <label>
+              {t.createdAfter}
+              <input type="date" value={form.createdAfter} onChange={(e) => setForm({ ...form, createdAfter: e.target.value })} />
+            </label>
+          )}
           <button type="submit" className="primary">{t.search}</button>
         </form>
       </header>

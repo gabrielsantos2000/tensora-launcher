@@ -1,18 +1,19 @@
 //! Plugins do Claude Code pela CLI oficial. Só usa saídas em JSON.
 
 use std::{
-    io::Read,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    sync::mpsc,
-    thread,
-    time::{Duration, Instant},
+    process::Command,
+    sync::atomic::AtomicBool,
+    time::Duration,
 };
 
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::Value;
 
-use crate::{Action, Agent, AgentError, AgentHome, PluginPlan, Scope};
+use crate::{
+    Action, Agent, AgentError, AgentHome, PluginPlan, Scope,
+    process::{self, Output, RunError},
+};
 
 /// A própria CLI desiste de clonar depois de 2 minutos.
 const TIMEOUT: Duration = Duration::from_secs(180);
@@ -216,43 +217,13 @@ impl ClaudeCli {
             .current_dir(dir.map_or_else(std::env::temp_dir, Path::to_path_buf))
             // Sem janela para responder, um pedido de senha travaria o comando.
             .env("GIT_TERMINAL_PROMPT", "0")
-            .env("GCM_INTERACTIVE", "never")
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+            .env("GCM_INTERACTIVE", "never");
         if self.isolated {
             command.env("CLAUDE_CONFIG_DIR", &self.config);
         }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            command.creation_flags(CREATE_NO_WINDOW);
-        }
-        let mut child = command.spawn()?;
-        let stdout = read_all(child.stdout.take());
-        let stderr = read_all(child.stderr.take());
-        let start = Instant::now();
-        let status = loop {
-            if let Some(status) = child.try_wait()? {
-                break status;
-            }
-            if start.elapsed() > TIMEOUT {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(AgentError::Cli(
-                    "o Claude Code demorou demais para responder".into(),
-                ));
-            }
-            thread::sleep(Duration::from_millis(30));
-        };
-        // Um processo filho esquecido pode segurar a saída aberta; não esperamos por ele.
-        let text =
-            |r: mpsc::Receiver<String>| r.recv_timeout(Duration::from_secs(5)).unwrap_or_default();
-        Ok(Output {
-            ok: status.success(),
-            stdout: text(stdout),
-            stderr: text(stderr),
+        process::run(&mut command, None, TIMEOUT, &AtomicBool::new(false)).map_err(|e| match e {
+            RunError::Io(e) => e.into(),
+            _ => AgentError::Cli("o Claude Code demorou demais para responder".into()),
         })
     }
 }
@@ -269,24 +240,6 @@ pub(crate) fn scope_name(scope: &Scope) -> &'static str {
         Scope::User => "user",
         Scope::Project(_) => "project",
     }
-}
-
-fn read_all(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<String> {
-    let (send, receive) = mpsc::channel();
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        let _ = send.send(String::from_utf8_lossy(&bytes).into_owned());
-    });
-    receive
-}
-
-struct Output {
-    ok: bool,
-    stdout: String,
-    stderr: String,
 }
 
 impl Output {

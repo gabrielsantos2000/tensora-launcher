@@ -1,9 +1,9 @@
-import { Bot, CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
+import { BookOpen, Bot, CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  checkUpdate, forgetProject, getLibrary, getProjectSize, openFolder,
+  checkUpdate, forgetProject, getLibrary, getProjectSize, getRepo, openFolder,
   openInEditor, toAppError, trashProject, updateProject,
-  type AppError, type LibraryItem, type UpdateStatus,
+  type AppError, type LibraryItem, type Repo, type UpdateStatus,
 } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import { formatSize } from "./ProjectPage";
@@ -11,7 +11,7 @@ import { AGENT_NAMES, openInAgent, type AgentId } from "./skills";
 import { AgentSelect, EditorSelect } from "./ToolSelects";
 import { useTools } from "./useTools";
 
-export default function Library({ t, locale }: { t: Messages; locale: Locale }) {
+export default function Library({ t, locale, onOpen }: { t: Messages; locale: Locale; onOpen: (repo: Repo) => void }) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [removing, setRemoving] = useState<LibraryItem | null>(null);
@@ -41,7 +41,7 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
           {items?.map((item) => (
             <li key={item.id}>
               <Row item={item} t={t} locale={locale} hasEditor={tools.editors.selected !== null} agent={tools.agent}
-                onUsed={reload} onRemove={() => setRemoving(item)} />
+                onOpen={onOpen} onUsed={reload} onRemove={() => setRemoving(item)} />
             </li>
           ))}
         </ul>
@@ -54,8 +54,9 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
   );
 }
 
-function Row({ item, t, locale, hasEditor, agent, onUsed, onRemove }: {
-  item: LibraryItem; t: Messages; locale: Locale; hasEditor: boolean; agent: AgentId | null; onUsed: () => void; onRemove: () => void;
+function Row({ item, t, locale, hasEditor, agent, onOpen, onUsed, onRemove }: {
+  item: LibraryItem; t: Messages; locale: Locale; hasEditor: boolean; agent: AgentId | null;
+  onOpen: (repo: Repo) => void; onUsed: () => void; onRemove: () => void;
 }) {
   const [size, setSize] = useState<number | null>(null);
   const [update, setUpdate] = useState<UpdateStatus>("unknown");
@@ -114,6 +115,8 @@ function Row({ item, t, locale, hasEditor, agent, onUsed, onRemove }: {
               onClick={() => void act(() => openFolder(item.id), onUsed)}><FolderOpen aria-hidden /> {t.openFolder}</button>
           </>
         )}
+        <button type="button" disabled={busy}
+          onClick={() => void act(async () => onOpen(await getRepo(item.fullName)))}><BookOpen aria-hidden /> {t.viewRepo}</button>
         <button type="button" className="quiet" disabled={busy} onClick={onRemove}><Trash2 aria-hidden /> {t.remove}</button>
         {update === "available" && (
           <span className="update">
