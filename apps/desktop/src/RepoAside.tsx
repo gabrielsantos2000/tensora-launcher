@@ -89,7 +89,7 @@ export default function RepoAside({ repo, t, locale, onLink }: {
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="panel" open>
       <summary><ChevronUp aria-hidden /> <h2>{title}</h2></summary>
@@ -98,6 +98,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Fact({ Icon, label, children }: { Icon: LucideIcon; label: string; children: ReactNode }) {
+export function Fact({ Icon, label, children }: { Icon: LucideIcon; label: string; children: ReactNode }) {
   return <div><dt><Icon aria-hidden /> {label}</dt><dd>{children}</dd></div>;
 }

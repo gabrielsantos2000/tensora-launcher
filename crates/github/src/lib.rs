@@ -8,11 +8,12 @@ pub use login::{DeviceCode, LoginPoll};
 use reqwest::{StatusCode, header};
 use serde::{Deserialize, de::DeserializeOwned};
 use tensora_domain::{
-    Contributor, ExtensionHint, LanguageUse, PER_PAGE, Release, Repo, RepoDetails, SearchParams,
-    SearchResults,
+    Contributor, ExtensionHint, LanguageUse, PER_PAGE, Profile, Release, Repo, RepoDetails,
+    SearchParams, SearchResults,
 };
 
 const CONTRIBUTORS: usize = 8;
+const PROFILE_REPOS: u32 = 12;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -184,9 +185,9 @@ impl GithubClient {
     /// Linguagens, contribuidores e última versão: três chamadas ao mesmo tempo.
     pub async fn details(&self, full_name: &str) -> Result<Fetched<RepoDetails>, ApiError> {
         let (languages, contributors, release) = tokio::join!(
-            self.part(full_name, "languages"),
-            self.part(full_name, "contributors"),
-            self.part(full_name, "releases/latest"),
+            self.get(format!("repos/{full_name}/languages")),
+            self.get(format!("repos/{full_name}/contributors")),
+            self.get(format!("repos/{full_name}/releases/latest")),
         );
         Ok(Fetched::Modified {
             value: details(languages?, contributors?, release?),
@@ -194,15 +195,32 @@ impl GithubClient {
         })
     }
 
+    pub async fn repo(&self, full_name: &str) -> Result<Fetched<Repo>, ApiError> {
+        let repo: Option<ApiRepo> = self.get(format!("repos/{full_name}")).await?;
+        Ok(Fetched::Modified {
+            value: repo.ok_or_else(not_found)?.into(),
+            etag: None,
+        })
+    }
+
+    pub async fn profile(&self, login: &str) -> Result<Fetched<Profile>, ApiError> {
+        let page = format!("per_page={PROFILE_REPOS}");
+        let (user, repos, starred) = tokio::join!(
+            self.get(format!("users/{login}")),
+            self.get(format!("users/{login}/repos?sort=pushed&{page}")),
+            self.get(format!("users/{login}/starred?{page}")),
+        );
+        Ok(Fetched::Modified {
+            value: profile(user?.ok_or_else(not_found)?, repos?, starred?),
+            etag: None,
+        })
+    }
+
     /// `None` quando não existe ou o GitHub se recusa a calcular (repositórios enormes).
-    async fn part<T: DeserializeOwned>(
-        &self,
-        full_name: &str,
-        part: &str,
-    ) -> Result<Option<T>, ApiError> {
+    async fn get<T: DeserializeOwned>(&self, path: String) -> Result<Option<T>, ApiError> {
         let request = self
             .http
-            .get(format!("{}/repos/{full_name}/{part}", self.config.api))
+            .get(format!("{}/{path}", self.config.api))
             .header(header::ACCEPT, "application/vnd.github+json");
         match self.send(request, None).await {
             Ok(Some((response, _))) if response.status() == StatusCode::OK => {
@@ -271,6 +289,53 @@ fn details(
             published_at: r.published_at,
         }),
     }
+}
+
+fn not_found() -> ApiError {
+    ApiError::Unexpected("404".into())
+}
+
+fn profile(
+    user: ApiProfile,
+    repos: Option<Vec<ApiRepo>>,
+    starred: Option<Vec<ApiRepo>>,
+) -> Profile {
+    let filled = |text: Option<String>| text.filter(|t| !t.trim().is_empty());
+    let list = |repos: Option<Vec<ApiRepo>>| {
+        let repos = repos.unwrap_or_default();
+        repos.into_iter().map(Repo::from).collect()
+    };
+    // O GitHub aceita o site do perfil sem "https://".
+    let website = filled(user.blog).map(|site| match site.contains("://") {
+        true => site,
+        false => format!("https://{site}"),
+    });
+    Profile {
+        url: user.html_url,
+        bio: filled(user.bio),
+        company: filled(user.company),
+        location: filled(user.location),
+        website: web_url(website),
+        followers: user.followers,
+        following: user.following,
+        public_repos: user.public_repos,
+        created_at: user.created_at,
+        repos: list(repos),
+        starred: list(starred),
+    }
+}
+
+#[derive(Deserialize)]
+struct ApiProfile {
+    html_url: String,
+    bio: Option<String>,
+    company: Option<String>,
+    location: Option<String>,
+    blog: Option<String>,
+    followers: u64,
+    following: u64,
+    public_repos: u64,
+    created_at: Option<String>,
 }
 
 /// O site é texto livre do dono do repositório.
@@ -466,6 +531,22 @@ mod tests {
         assert_eq!(details.contributors.len(), 1);
         assert_eq!(details.contributors[0].login, "ana");
         assert_eq!(web_url(Some("javascript:alert(1)".into())), None);
+    }
+
+    #[test]
+    fn perfil_ignora_campos_vazios_e_completa_o_site() {
+        let user = |blog: &str| {
+            let json = format!(
+                r#"{{"html_url":"u","bio":" ","company":null,"location":"Recife","blog":"{blog}",
+                "followers":1,"following":2,"public_repos":3,"created_at":null}}"#
+            );
+            profile(serde_json::from_str(&json).unwrap(), None, None)
+        };
+        let site = user("exemplo.dev");
+        assert_eq!((site.bio, site.location), (None, Some("Recife".into())));
+        assert_eq!(site.website.as_deref(), Some("https://exemplo.dev"));
+        assert_eq!(user("").website, None);
+        assert_eq!(user("file://x").website, None);
     }
 
     #[test]

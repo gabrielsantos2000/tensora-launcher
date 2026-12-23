@@ -126,6 +126,25 @@ pub struct Account {
     pub avatar_url: String,
 }
 
+/// Dados públicos da conta conectada.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile {
+    pub url: String,
+    pub bio: Option<String>,
+    pub company: Option<String>,
+    pub location: Option<String>,
+    pub website: Option<String>,
+    pub followers: u64,
+    pub following: u64,
+    pub public_repos: u64,
+    pub created_at: Option<String>,
+    /// Os que receberam commits por último.
+    pub repos: Vec<Repo>,
+    /// Os últimos que ganharam estrela.
+    pub starred: Vec<Repo>,
+}
+
 /// Projeto clonado pelo launcher.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

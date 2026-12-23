@@ -12,7 +12,7 @@ use tensora_core::{
     LibraryItem, LoginCode, Paths, PlanView, ProgressView, Reward, SearchOutcome, SkillSource,
 };
 use tensora_domain::{
-    Account, CloneProgress, ExtensionHint, RepoDetails, SearchParams, UpdateStatus,
+    Account, CloneProgress, ExtensionHint, Profile, Repo, RepoDetails, SearchParams, UpdateStatus,
 };
 use tensora_github::{Config, GithubClient};
 use tensora_storage::Storage;
@@ -59,6 +59,16 @@ async fn get_progress(app: State<'_, App>) -> Reply<ProgressView> {
 #[tauri::command]
 async fn get_account(app: State<'_, App>) -> Reply<AccountView> {
     app.account().await
+}
+
+#[tauri::command]
+async fn get_profile(app: State<'_, App>) -> Reply<Profile> {
+    app.profile(now()).await
+}
+
+#[tauri::command]
+async fn get_repo(app: State<'_, App>, full_name: String) -> Reply<Repo> {
+    app.repo(&full_name, now()).await
 }
 
 #[tauri::command]
@@ -406,6 +416,8 @@ pub fn run() {
             set_clone_parent,
             get_repo_details,
             get_account,
+            get_profile,
+            get_repo,
             start_login,
             finish_login,
             cancel_login,

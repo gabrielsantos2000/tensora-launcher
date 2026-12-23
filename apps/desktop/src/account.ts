@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
+import type { Repo } from "./api";
 
 export interface Account {
   login: string;
@@ -12,6 +13,21 @@ export interface LoginCode {
   verificationUri: string;
 }
 
+export interface Profile {
+  url: string;
+  bio: string | null;
+  company: string | null;
+  location: string | null;
+  website: string | null;
+  followers: number;
+  following: number;
+  publicRepos: number;
+  createdAt: string | null;
+  repos: Repo[];
+  starred: Repo[];
+}
+
+export const getProfile = () => invoke<Profile>("get_profile");
 export const startLogin = () => invoke<LoginCode>("start_login");
 export const finishLogin = () => invoke<Account>("finish_login");
 export const cancelLogin = () => invoke<void>("cancel_login");

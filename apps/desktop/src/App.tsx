@@ -13,12 +13,13 @@ import Home from "./Home";
 import { initialLocale, messages, type Locale } from "./i18n";
 import Library from "./Library";
 import { useProgress } from "./progress";
+import Profile from "./Profile";
 import ProjectPage from "./ProjectPage";
 import Rewards from "./Rewards";
 import Settings from "./Settings";
 import { useClones } from "./useClones";
 
-type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "settings";
+type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "settings" | "profile";
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
@@ -82,7 +83,8 @@ export default function App() {
         )}
         <div className="sidebar-end">
           {account && (
-            <button type="button" className="account" title={`@${account.login}`} onClick={() => go("settings")}>
+            <button type="button" className="account" title={`${t.profile}: @${account.login}`}
+              aria-current={tab === "profile" ? "page" : undefined} onClick={() => go("profile")}>
               <img src={account.avatarUrl} alt="" /> <span>{account.name ?? account.login}</span>
             </button>
           )}
@@ -115,6 +117,9 @@ export default function App() {
         {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
         {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale}
           canLogin={available} account={account} onAccount={setAccount} onLink={openLink} />}
+        {tab === "profile" && !repo && (account
+          ? <Profile account={account} progress={progress} t={t} locale={locale} onOpen={setRepo} onLink={openLink} onTab={go} />
+          : <p className="empty">{t.noAccount}</p>)}
         {tab === "library" && !repo && <Library t={t} locale={locale} />}
       </div>
       <Rewards rewards={rewards} t={t} onDismiss={dismiss} />

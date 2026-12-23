@@ -100,6 +100,7 @@ export function cloneProject(repo: Repo, parent: string, report: (p: CloneProgre
 }
 
 export const getReadme = (fullName: string) => invoke<string | null>("get_readme", { fullName });
+export const getRepo = (fullName: string) => invoke<Repo>("get_repo", { fullName });
 export const getRepoDetails = (fullName: string) => invoke<RepoDetails>("get_repo_details", { fullName });
 export const setCloneParent = (parent: string) => invoke<void>("set_clone_parent", { parent });
 export const getCloneParent = () => invoke<string | null>("get_clone_parent");

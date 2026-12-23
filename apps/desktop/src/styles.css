@@ -382,3 +382,21 @@ img.setting-icon { object-fit: cover; }
   padding: 18px; text-align: center; font: 600 30px var(--font-code); letter-spacing: 0.12em; user-select: all;
   background: var(--bg-primary); border: 1px solid var(--border-default); border-radius: var(--radius);
 }
+
+/* Perfil */
+.rank { padding: 2px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-light); font-weight: 600; }
+.segments { display: flex; flex-wrap: wrap; gap: 4px; justify-self: start; padding: 4px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-large); }
+.segments button { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.segments button[aria-pressed="true"] { background: var(--action); color: var(--on-action); }
+.count { padding: 0 8px; border-radius: 10px; font-size: 12px; background: color-mix(in srgb, currentColor 15%, transparent); }
+.empty button { margin-top: 16px; }
+.profile-level { display: flex; align-items: center; gap: 16px; }
+.profile-level .badge { width: 68px; }
+.profile-level > div { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.profile-badges { display: grid; gap: 12px; }
+.profile-badges li { display: flex; align-items: center; gap: 12px; }
+.profile-badges .badge { width: 42px; }
+.see-all { margin-top: 14px; }
+.about { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-default); }
+.about li { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.about .link { min-width: 0; color: var(--brand-light); }

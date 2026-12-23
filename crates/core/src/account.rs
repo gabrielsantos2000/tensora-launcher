@@ -10,10 +10,10 @@ use std::{
 
 use keyring::{Entry, Error as KeyringError};
 use serde::Serialize;
-use tensora_domain::Account;
+use tensora_domain::{Account, Profile, Repo, split_full_name};
 use tensora_github::{ApiError, DeviceCode, GithubClient, LoginPoll};
 
-use crate::{AppError, Launcher, library::blocking};
+use crate::{AppError, FRESH_SECONDS, Launcher, PAGE_FRESH_SECONDS, library::blocking};
 
 const ACCOUNT_KEY: &str = "github_account";
 const SLOW_DOWN: Duration = Duration::from_secs(5);
@@ -80,6 +80,28 @@ impl Launcher<GithubClient> {
             available: self.api.can_login(),
             account: account.and_then(|json| serde_json::from_str(&json).ok()),
         })
+    }
+
+    pub async fn profile(&self, now: i64) -> Result<Profile, AppError> {
+        let login = self.account().await?.account.map(|a| a.login);
+        let login = login.ok_or_else(|| AppError::unexpected("sem conta conectada"))?;
+        let cached = self
+            .cached(&format!("profile:{login}"), FRESH_SECONDS, now, |_| {
+                self.api.profile(&login)
+            })
+            .await?;
+        Ok(cached.value)
+    }
+
+    /// Um repositório pelo nome, para abrir a página a partir da biblioteca.
+    pub async fn repo(&self, full_name: &str, now: i64) -> Result<Repo, AppError> {
+        split_full_name(full_name)
+            .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
+        let key = format!("repo:{full_name}");
+        let cached = self
+            .cached(&key, PAGE_FRESH_SECONDS, now, |_| self.api.repo(full_name))
+            .await?;
+        Ok(cached.value)
     }
 
     pub async fn start_login(&self) -> Result<LoginCode, AppError> {

@@ -135,6 +135,12 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - README longo aparece recolhido, com "Mostrar mais".
 - Projetos similares são os mais populares com o mesmo tópico e linguagem, a partir de 100 estrelas.
 
+### Perfil
+
+- Aparece só com a conta do GitHub conectada e só para o próprio usuário. O perfil público é da fase 2.
+- Junta dados públicos do GitHub (bio, seguidores, até 12 repositórios próprios e 12 com estrela) com biblioteca, nível e insígnias locais.
+- Nome, foto e bio são editados no GitHub.
+
 ## 5. Regras de gamificação
 
 Existem dois saldos, porque eventos locais podem ser falsificados:
