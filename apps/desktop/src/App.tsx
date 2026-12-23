@@ -1,9 +1,10 @@
-import { BookMarked, House, Languages, LayoutGrid, LoaderCircle } from "lucide-react";
+import { BookMarked, Bot, House, Languages, LayoutGrid, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Repo } from "./api";
 import mark from "./brand/mark.svg";
 import wordmark from "./brand/wordmark.svg";
+import Agents from "./Agents";
 import Discover from "./Discover";
 import Home from "./Home";
 import { initialLocale, messages, type Locale } from "./i18n";
@@ -11,7 +12,7 @@ import Library from "./Library";
 import ProjectPage from "./ProjectPage";
 import { useClones } from "./useClones";
 
-type Tab = "home" | "catalog" | "library";
+type Tab = "home" | "catalog" | "library" | "agents";
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
@@ -42,6 +43,7 @@ export default function App() {
     { id: "home", label: t.home, Icon: House },
     { id: "catalog", label: t.title, Icon: LayoutGrid },
     { id: "library", label: t.library, Icon: BookMarked },
+    { id: "agents", label: t.agents, Icon: Bot },
   ] as const;
 
   return (
@@ -79,8 +81,9 @@ export default function App() {
         {repo && (
           <ProjectPage key={repo.id} repo={repo} clone={clones[repo.fullName]} t={t} locale={locale}
             onBack={() => setRepo(null)} onLink={openLink} onClone={(parent) => void start(repo, parent)}
-            onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} />
+            onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} onAgents={() => go("agents")} />
         )}
+        {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
         {tab === "library" && !repo && <Library t={t} locale={locale} />}
       </div>
     </div>

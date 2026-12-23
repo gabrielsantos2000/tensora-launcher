@@ -175,7 +175,7 @@ apps/desktop (Tauri: fronteira fina, sem regra de negócio)
 crates/core (casos de uso e regras)
     |-- crates/github    API do GitHub e cache
     |-- crates/git       clonagem e atualização
-    |-- crates/agents    detecção e adaptadores de cada agente
+    |-- crates/agents    detecção, leitura e instalação de skills
     |-- crates/storage   SQLite
     `-- crates/domain    tipos, XP e conquistas
                              ^
@@ -200,18 +200,13 @@ docs/
 - Planejar e aplicar são etapas separadas. A tela de confirmação mostra o mesmo plano que será aplicado.
 
 ```rust
-pub trait AgentAdapter {
-    fn detect(&self) -> Option<InstalledAgent>;
-    fn plan_install(&self, item: &Extension, scope: &Scope) -> Result<InstallPlan>;
-    fn plan_remove(&self, installed: &InstalledExtension) -> Result<InstallPlan>;
-}
-
-pub struct InstallPlan {
-    pub source: RepoCommit,
-    pub changes: Vec<Change>, // copiar, remover ou executar a CLI do agente
-    pub warnings: Vec<Warning>,
-}
+/// Calcula o que seria feito, sem alterar nada.
+pub fn plan(home, source_root, source, skills, agents, scope, managed) -> Result<InstallPlan>;
+/// Ou tudo muda, ou nada muda. O resultado ainda pode ser desfeito.
+pub fn apply(plan: &InstallPlan, source_root: &Path) -> Result<Applied>;
 ```
+
+Os três agentes usam o mesmo formato de skill e só mudam de pasta, então são um `enum Agent` em vez de um adaptador por agente. Plugins e MCP, que dependem da CLI de cada agente, podem pedir essa separação depois.
 
 ### Fluxo de instalação
 
@@ -224,7 +219,7 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 | Tabela | Conteúdo |
 |---|---|
 | `projects` | Repositório, caminho, commit, último uso |
-| `installed_extensions` | Origem, commit, agente, alcance, arquivos e hashes |
+| `extensions` | Origem, commit, agentes, alcance, arquivos e hashes |
 | `xp_events` | Tipo, origem, pontos, data. O total é sempre derivado daqui |
 | `achievements` | Conquista e data |
 | `api_cache` | Resposta, ETag, validade |

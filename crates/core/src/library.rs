@@ -51,14 +51,14 @@ pub struct EditorChoice {
 #[derive(Clone, Default)]
 pub(crate) struct ActiveClones(Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>);
 
-struct ActiveClone {
+pub(crate) struct ActiveClone {
     all: ActiveClones,
     name: String,
-    cancelled: Arc<AtomicBool>,
+    pub(crate) cancelled: Arc<AtomicBool>,
 }
 
 impl ActiveClones {
-    fn start(&self, name: &str) -> Result<ActiveClone, AppError> {
+    pub(crate) fn start(&self, name: &str) -> Result<ActiveClone, AppError> {
         let mut map = self.0.lock().unwrap();
         if map.contains_key(name) {
             return Err(AppError::AlreadyCloning);
@@ -79,7 +79,7 @@ impl Drop for ActiveClone {
     }
 }
 
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, AppError> + Send + 'static,
 ) -> Result<T, AppError> {
     tokio::task::spawn_blocking(work)
@@ -87,7 +87,7 @@ async fn blocking<T: Send + 'static>(
         .map_err(AppError::unexpected)?
 }
 
-fn github_url(full_name: &str) -> String {
+pub(crate) fn github_url(full_name: &str) -> String {
     format!("https://github.com/{full_name}.git")
 }
 
@@ -265,13 +265,8 @@ impl<A> Launcher<A> {
 
 #[cfg(test)]
 mod tests {
-    use tensora_storage::Storage;
-
     use super::*;
-
-    async fn app() -> Launcher<()> {
-        Launcher::new((), Storage::in_memory().await.unwrap())
-    }
+    use crate::tests::launcher_in;
 
     fn request(full_name: &str, parent: &Path) -> CloneRequest {
         CloneRequest {
@@ -284,7 +279,8 @@ mod tests {
 
     #[tokio::test]
     async fn falha_ao_clonar_nao_entra_na_biblioteca() {
-        let (app, dir) = (app().await, tempfile::tempdir().unwrap());
+        let dir = tempfile::tempdir().unwrap();
+        let app = launcher_in(dir.path()).await;
         let bad_url = dir.path().join("nada").to_str().unwrap().to_owned();
         let result = app
             .clone_from(bad_url, request("a/b", dir.path()), 1, |_| {})
@@ -299,7 +295,8 @@ mod tests {
 
     #[tokio::test]
     async fn recusa_destino_e_nome_invalidos() {
-        let (app, dir) = (app().await, tempfile::tempdir().unwrap());
+        let dir = tempfile::tempdir().unwrap();
+        let app = launcher_in(dir.path()).await;
         let missing = request("a/b", &dir.path().join("x"));
         assert_eq!(
             app.clone_project(missing, 1, |_| {}).await,
@@ -319,7 +316,8 @@ mod tests {
 
     #[tokio::test]
     async fn nao_apaga_pasta_que_deixou_de_ser_o_projeto() {
-        let (app, dir) = (app().await, tempfile::tempdir().unwrap());
+        let dir = tempfile::tempdir().unwrap();
+        let app = launcher_in(dir.path()).await;
         fs::write(dir.path().join("importante.txt"), "x").unwrap();
         let project = NewProject {
             full_name: "a/b".into(),

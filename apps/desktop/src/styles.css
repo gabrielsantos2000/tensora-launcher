@@ -107,7 +107,7 @@ label { display: grid; gap: 6px; font-size: 13px; color: var(--text-secondary); 
 .facts .lucide { width: 14px; height: 14px; }
 .skeleton { height: 168px; border-radius: 8px; background: var(--bg-surface); animation: pulse 1.4s ease-in-out infinite alternate; }
 .dim { opacity: 0.5; }
-.library { display: grid; gap: 12px; }
+.library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .pages { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 22px; }
 
 /* Estados */
@@ -171,4 +171,45 @@ dialog::backdrop { background: rgb(0 0 0 / 0.65); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }
   .card:has(.cover):hover { transform: none; }
+}
+
+/* Agentes e skills */
+.skills h2, .state { display: flex; align-items: center; gap: 8px; }
+.skills h2 .lucide { color: var(--brand-light); }
+.agents { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 30px; }
+.agents .path { font-size: 12px; margin-top: auto; }
+.skill-list, .steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.skill-list { max-height: 420px; overflow-y: auto; }
+.skill-list > li, .step { padding: 12px; border: 1px solid var(--border-default); border-radius: 7px; background: var(--bg-primary); }
+.check { display: flex; align-items: start; gap: 10px; color: var(--text-primary); font-size: 14px; }
+.check input { appearance: none; flex: none; width: 18px; height: 18px; padding: 0; margin: 2px 0 0; border-radius: 4px; border-color: var(--text-muted); cursor: pointer; }
+.check input:checked { border-color: var(--brand-light); background: var(--brand-light); box-shadow: inset 0 0 0 3px var(--bg-primary); }
+.check input:disabled { opacity: 0.4; cursor: default; }
+.check strong { margin-right: 8px; }
+.check code { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.skill-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-secondary); font-size: 13px; }
+.warnings { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--warning); }
+.skill-list .warnings { padding-left: 28px; }
+.warnings li, .caution { display: flex; gap: 8px; align-items: start; overflow-wrap: anywhere; }
+.warnings .lucide, .caution .lucide { margin-top: 2px; }
+.caution { color: var(--warning); }
+.choices { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: start; }
+fieldset { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; }
+legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+.review { width: min(760px, calc(100vw - 48px)); max-width: none; max-height: calc(100vh - 48px); grid-template-rows: auto auto minmax(0, 1fr); }
+.review .steps { overflow-y: auto; align-content: start; }
+.step { display: grid; gap: 8px; }
+.step-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+h3 { margin: 0; font: 600 15px var(--font-title); }
+.tag { padding: 1px 8px; border-radius: 5px; border: 1px solid currentColor; font-size: 12px; font-weight: 600; color: var(--brand-light); }
+.tag.upToDate { color: var(--success); }
+.tag.conflict { color: var(--error); }
+.tag.script { color: var(--warning); }
+summary { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; border-radius: 5px; }
+summary code { overflow-wrap: anywhere; }
+summary::before { content: "›"; width: 10px; color: var(--text-secondary); transition: transform 150ms; }
+details[open] > summary::before { transform: rotate(90deg); }
+.step pre {
+  margin: 4px 0 8px; padding: 12px; max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 12px/1.55 var(--font-code); background: var(--bg-surface); border-radius: 6px;
 }

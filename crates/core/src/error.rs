@@ -1,4 +1,5 @@
 use serde::Serialize;
+use tensora_agents::AgentError;
 use tensora_git::GitError;
 use tensora_github::ApiError;
 
@@ -32,6 +33,16 @@ pub enum AppError {
     Diverged,
     #[error("nenhum editor encontrado")]
     EditorMissing,
+    #[error("duas skills com o mesmo nome")]
+    DuplicateSkill { name: String },
+    #[error("skill não suportada")]
+    SkillUnsupported { name: String },
+    #[error("a skill não existe mais no repositório")]
+    SkillGone,
+    #[error("os arquivos mudaram depois da revisão")]
+    PlanOutdated,
+    #[error("a pasta aponta para fora do projeto")]
+    OutsideProject,
     #[error("{detail}")]
     Unexpected { detail: String },
 }
@@ -51,6 +62,18 @@ impl From<ApiError> for AppError {
             ApiError::Offline => Self::Offline,
             ApiError::InvalidQuery => Self::InvalidQuery,
             ApiError::Unexpected(detail) => Self::Unexpected { detail },
+        }
+    }
+}
+
+impl From<AgentError> for AppError {
+    fn from(error: AgentError) -> Self {
+        match error {
+            AgentError::DuplicateSkill(name) => Self::DuplicateSkill { name },
+            AgentError::Unsupported(name) => Self::SkillUnsupported { name },
+            AgentError::PlanOutdated => Self::PlanOutdated,
+            AgentError::OutsideProject => Self::OutsideProject,
+            AgentError::Io(_) => Self::unexpected(error),
         }
     }
 }

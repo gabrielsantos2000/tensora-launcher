@@ -1,12 +1,16 @@
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
-use tensora_core::{AppError, CloneRequest, EditorChoice, Launcher, LibraryItem, SearchOutcome};
+use tensora_agents::{Agent, AgentHome, AgentStatus};
+use tensora_core::{
+    AppError, CloneRequest, EditorChoice, Extension, Launcher, LibraryItem, Paths, PlanView,
+    SearchOutcome, SkillSource,
+};
 use tensora_domain::{CloneProgress, Project, SearchParams, UpdateStatus};
 use tensora_github::GithubClient;
 use tensora_storage::Storage;
@@ -20,6 +24,17 @@ fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64)
+}
+
+/// A libgit2 avisa a cada objeto; a tela não precisa de tudo isso.
+fn throttled(channel: Channel<CloneProgress>) -> impl FnMut(CloneProgress) + Send + 'static {
+    let mut last: Option<Instant> = None;
+    move |progress| {
+        if last.is_none_or(|at| at.elapsed() >= PROGRESS_INTERVAL) {
+            last = Some(Instant::now());
+            let _ = channel.send(progress);
+        }
+    }
 }
 
 #[tauri::command]
@@ -59,15 +74,8 @@ async fn clone_project(
     request: CloneRequest,
     on_progress: Channel<CloneProgress>,
 ) -> Reply<Project> {
-    let mut last: Option<Instant> = None;
-    app.clone_project(request, now(), move |progress| {
-        // A libgit2 avisa a cada objeto; a tela não precisa de tudo isso.
-        if last.is_none_or(|at| at.elapsed() >= PROGRESS_INTERVAL) {
-            last = Some(Instant::now());
-            let _ = on_progress.send(progress);
-        }
-    })
-    .await
+    app.clone_project(request, now(), throttled(on_progress))
+        .await
 }
 
 #[tauri::command]
@@ -130,6 +138,87 @@ async fn open_folder(handle: AppHandle, app: State<'_, App>, id: i64) -> Reply<(
     app.mark_used(id, now()).await
 }
 
+#[tauri::command]
+async fn get_agents(app: State<'_, App>) -> Reply<Vec<AgentStatus>> {
+    Ok(app.agents())
+}
+
+#[tauri::command]
+async fn get_skill_count(app: State<'_, App>, full_name: String) -> Reply<Option<u32>> {
+    app.skill_count(&full_name, now()).await
+}
+
+#[tauri::command]
+async fn find_skills(
+    app: State<'_, App>,
+    full_name: String,
+    on_progress: Channel<CloneProgress>,
+) -> Reply<SkillSource> {
+    app.find_skills(&full_name, throttled(on_progress)).await
+}
+
+#[tauri::command]
+fn cancel_find_skills(app: State<'_, App>, full_name: String) {
+    app.cancel_find_skills(&full_name);
+}
+
+#[tauri::command]
+async fn plan_skills(
+    app: State<'_, App>,
+    full_name: String,
+    dirs: Vec<String>,
+    agents: Vec<Agent>,
+    project: Option<i64>,
+) -> Reply<PlanView> {
+    app.plan_skills(&full_name, dirs, agents, project).await
+}
+
+#[tauri::command]
+async fn apply_plan(app: State<'_, App>, id: u64) -> Reply<()> {
+    app.apply_plan(id, now()).await
+}
+
+#[tauri::command]
+async fn get_extensions(app: State<'_, App>) -> Reply<Vec<Extension>> {
+    app.extensions().await
+}
+
+#[tauri::command]
+async fn get_latest_commit(app: State<'_, App>, full_name: String) -> Reply<String> {
+    app.latest_commit(&full_name).await
+}
+
+#[tauri::command]
+async fn plan_update(
+    app: State<'_, App>,
+    id: i64,
+    on_progress: Channel<CloneProgress>,
+) -> Reply<PlanView> {
+    app.plan_update(id, throttled(on_progress)).await
+}
+
+#[tauri::command]
+async fn remove_extension(app: State<'_, App>, id: i64) -> Reply<()> {
+    app.remove_extension(id).await
+}
+
+/// Pastas dos agentes. Em desenvolvimento, TENSORA_HOME troca a pasta do usuário nos testes.
+fn agent_home() -> Option<AgentHome> {
+    #[cfg(debug_assertions)]
+    if let Some(home) = std::env::var_os("TENSORA_HOME") {
+        return Some(AgentHome::new(home.into()));
+    }
+    AgentHome::from_env()
+}
+
+/// Esvazia as cópias temporárias da última sessão sem atrasar a abertura.
+fn fresh_sources(data: &Path) -> PathBuf {
+    let (sources, old) = (data.join("sources"), data.join("sources-old"));
+    let _ = std::fs::rename(&sources, &old);
+    std::thread::spawn(move || std::fs::remove_dir_all(old));
+    sources
+}
+
 fn data_dir(handle: &AppHandle) -> tauri::Result<PathBuf> {
     // Permite testar sem tocar nos dados reais. Só existe em compilações de desenvolvimento.
     #[cfg(debug_assertions)]
@@ -146,9 +235,13 @@ pub fn run() {
         .setup(|app| {
             let dir = data_dir(app.handle())?;
             std::fs::create_dir_all(&dir)?;
+            let paths = Paths {
+                sources: fresh_sources(&dir),
+                agents: agent_home().ok_or("pasta do usuário não encontrada")?,
+            };
             let launcher = tauri::async_runtime::block_on(async {
                 let storage = Storage::open(&dir.join("tensora.db")).await?;
-                let launcher = Launcher::new(GithubClient::new()?, storage);
+                let launcher = Launcher::new(GithubClient::new()?, storage, paths);
                 launcher.clean_cache(now()).await?;
                 Ok::<_, Box<dyn std::error::Error>>(launcher)
             })?;
@@ -171,7 +264,17 @@ pub fn run() {
             get_editors,
             choose_editor,
             open_in_editor,
-            open_folder
+            open_folder,
+            get_agents,
+            get_skill_count,
+            find_skills,
+            cancel_find_skills,
+            plan_skills,
+            apply_plan,
+            get_extensions,
+            get_latest_commit,
+            plan_update,
+            remove_extension
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");

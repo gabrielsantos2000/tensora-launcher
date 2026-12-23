@@ -68,6 +68,38 @@ impl GithubClient {
         })
     }
 
+    /// Quantas skills o repositório parece ter, sem baixá-lo.
+    pub async fn skill_count(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> Result<Fetched<Option<u32>>, ApiError> {
+        let request = self
+            .http
+            .get(format!(
+                "https://api.github.com/repos/{full_name}/git/trees/HEAD"
+            ))
+            .query(&[("recursive", "1")])
+            .header(header::ACCEPT, "application/vnd.github+json");
+        let Some((response, etag)) = send(request, etag).await? else {
+            return Ok(Fetched::NotModified);
+        };
+        if response.status() == StatusCode::NOT_FOUND {
+            return Ok(Fetched::Modified {
+                value: Some(0),
+                etag: None,
+            });
+        }
+        let tree: ApiTree = response
+            .json()
+            .await
+            .map_err(|e| ApiError::Unexpected(e.to_string()))?;
+        Ok(Fetched::Modified {
+            value: count_skills(&tree),
+            etag,
+        })
+    }
+
     /// README já convertido em HTML pelo GitHub, ou `None` se não houver.
     pub async fn readme(
         &self,
@@ -93,6 +125,25 @@ impl GithubClient {
             etag,
         })
     }
+}
+
+/// `None` quando o repositório é grande demais para o GitHub listar por inteiro.
+fn count_skills(tree: &ApiTree) -> Option<u32> {
+    let is_skill = |e: &&ApiEntry| e.path == "SKILL.md" || e.path.ends_with("/SKILL.md");
+    let count = tree.tree.iter().filter(is_skill).count() as u32;
+    (!tree.truncated).then_some(count)
+}
+
+#[derive(Deserialize)]
+struct ApiTree {
+    tree: Vec<ApiEntry>,
+    #[serde(default)]
+    truncated: bool,
+}
+
+#[derive(Deserialize)]
+struct ApiEntry {
+    path: String,
 }
 
 /// Envia e trata os erros comuns. `None` significa "não mudou"; o 404 fica com quem chamou.
@@ -210,6 +261,18 @@ mod tests {
         assert_eq!(results.total, 1);
         assert_eq!(results.repos[0].license, None);
         assert!(results.repos[0].topics.is_empty());
+    }
+
+    #[test]
+    fn conta_skills_e_reconhece_lista_cortada() {
+        let tree = |cut: bool| -> ApiTree {
+            let json = format!(
+                r#"{{"truncated":{cut},"tree":[{{"path":"SKILL.md"}},{{"path":"a/SKILL.md"}},{{"path":"a/NOTSKILL.md"}}]}}"#
+            );
+            serde_json::from_str(&json).unwrap()
+        };
+        assert_eq!(count_skills(&tree(false)), Some(2));
+        assert_eq!(count_skills(&tree(true)), None);
     }
 
     #[test]

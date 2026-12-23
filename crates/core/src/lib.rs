@@ -2,12 +2,15 @@
 
 mod editors;
 mod error;
+mod extensions;
 mod library;
 
 use std::future::Future;
 
 pub use editors::Editor;
 pub use error::AppError;
+use extensions::PendingPlan;
+pub use extensions::{Extension, ExtensionState, Paths, PlanView, SkillSource};
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
 use serde::{Serialize, de::DeserializeOwned};
@@ -30,6 +33,12 @@ pub trait RepoApi: Send + Sync {
         full_name: &str,
         etag: Option<&str>,
     ) -> impl Future<Output = Result<Fetched<Option<String>>, ApiError>> + Send;
+
+    fn skill_count(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> impl Future<Output = Result<Fetched<Option<u32>>, ApiError>> + Send;
 }
 
 impl RepoApi for GithubClient {
@@ -47,6 +56,14 @@ impl RepoApi for GithubClient {
         etag: Option<&str>,
     ) -> Result<Fetched<Option<String>>, ApiError> {
         GithubClient::readme(self, full_name, etag).await
+    }
+
+    async fn skill_count(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> Result<Fetched<Option<u32>>, ApiError> {
+        GithubClient::skill_count(self, full_name, etag).await
     }
 }
 
@@ -71,14 +88,18 @@ pub struct Launcher<A> {
     api: A,
     storage: Storage,
     active: ActiveClones,
+    paths: Paths,
+    pending: PendingPlan,
 }
 
 impl<A> Launcher<A> {
-    pub fn new(api: A, storage: Storage) -> Self {
+    pub fn new(api: A, storage: Storage, paths: Paths) -> Self {
         Self {
             api,
             storage,
             active: ActiveClones::default(),
+            paths,
+            pending: PendingPlan::default(),
         }
     }
 
@@ -190,9 +211,26 @@ impl<A: RepoApi> Launcher<A> {
     }
 }
 
+impl<A: RepoApi> Launcher<A> {
+    /// `None` quando não dá para saber sem baixar o repositório.
+    pub async fn skill_count(&self, full_name: &str, now: i64) -> Result<Option<u32>, AppError> {
+        split_full_name(full_name)
+            .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
+        let key = format!("skills:{full_name}");
+        let cached = self
+            .cached(&key, now, |etag| async move {
+                self.api.skill_count(full_name, etag.as_deref()).await
+            })
+            .await?;
+        Ok(cached.value)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
+    use std::{path::Path, sync::Mutex};
+
+    use tensora_agents::AgentHome;
 
     use super::*;
 
@@ -219,6 +257,26 @@ mod tests {
         ) -> Result<Fetched<Option<String>>, ApiError> {
             unreachable!()
         }
+
+        async fn skill_count(
+            &self,
+            _: &str,
+            _: Option<&str>,
+        ) -> Result<Fetched<Option<u32>>, ApiError> {
+            unreachable!()
+        }
+    }
+
+    fn paths(root: &Path) -> Paths {
+        Paths {
+            sources: root.join("sources"),
+            agents: AgentHome::new(root.join("home")),
+        }
+    }
+
+    /// Launcher sem GitHub, com todas as pastas dentro de `root`.
+    pub(crate) async fn launcher_in(root: &Path) -> Launcher<()> {
+        Launcher::new((), Storage::in_memory().await.unwrap(), paths(root))
     }
 
     async fn launcher(replies: Vec<Result<Fetched<SearchResults>, ApiError>>) -> Launcher<FakeApi> {
@@ -226,7 +284,11 @@ mod tests {
             replies: Mutex::new(replies),
             etags: Mutex::default(),
         };
-        Launcher::new(api, Storage::in_memory().await.unwrap())
+        Launcher::new(
+            api,
+            Storage::in_memory().await.unwrap(),
+            paths(Path::new("")),
+        )
     }
 
     fn found(total: u64) -> Result<Fetched<SearchResults>, ApiError> {

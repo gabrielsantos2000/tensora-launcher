@@ -24,8 +24,10 @@ export interface Repo {
 export type AppError =
   | { kind: "rateLimited"; resetAt: number | null }
   | { kind: "unexpected"; detail: string }
+  | { kind: "duplicateSkill" | "skillUnsupported"; name: string }
   | {
       kind:
+        | "skillGone" | "planOutdated" | "outsideProject"
         | "offline" | "invalidQuery" | "parentMissing" | "folderExists" | "folderChanged"
         | "alreadyCloning" | "cancelled" | "localChanges" | "diverged" | "editorMissing";
     };

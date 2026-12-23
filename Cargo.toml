@@ -11,6 +11,7 @@ tensora-domain = { path = "crates/domain" }
 tensora-github = { path = "crates/github" }
 tensora-storage = { path = "crates/storage" }
 tensora-git = { path = "crates/git" }
+tensora-agents = { path = "crates/agents" }
 tensora-core = { path = "crates/core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

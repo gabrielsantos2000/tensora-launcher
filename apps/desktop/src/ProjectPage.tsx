@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getCloneParent, getReadme, pickFolder, toAppError, type AppError, type CloneProgress, type Repo } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import Readme from "./Readme";
+import SkillsPanel from "./SkillsPanel";
 import type { CloneState } from "./useClones";
 
 interface Props {
@@ -15,9 +16,10 @@ interface Props {
   onClone: (parent: string) => void;
   onCancel: () => void;
   onLibrary: () => void;
+  onAgents: () => void;
 }
 
-export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, onClone, onCancel, onLibrary }: Props) {
+export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, onClone, onCancel, onLibrary, onAgents }: Props) {
   const [readme, setReadme] = useState<string | null | undefined>();
   const [readmeError, setReadmeError] = useState<AppError | null>(null);
   const [parent, setParent] = useState<string | null>(null);
@@ -98,6 +100,8 @@ export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, on
             </div>
           </section>
 
+          <SkillsPanel fullName={repo.fullName} t={t} locale={locale} onAgents={onAgents} />
+
           {readmeError ? <p className="notice">{describe(readmeError, t, locale)}</p>
             : readme === undefined ? <p className="status">{t.readmeLoading}</p>
             : readme === null ? <p className="status">{t.readmeMissing}</p>
@@ -118,13 +122,13 @@ function Progress({ clone, t, locale, onCancel }: {
       <progress aria-label={t.clone} value={known ? p.done / p.total : undefined} />
       <div className="actions">
         <button type="button" disabled={clone.cancelling} onClick={onCancel}>{t.cancel}</button>
-        <span className="meta">{clone.cancelling ? t.cancelling : label(p, t, locale)}</span>
+        <span className="meta">{clone.cancelling ? t.cancelling : progressLabel(p, t, locale)}</span>
       </div>
     </>
   );
 }
 
-function label(p: CloneProgress, t: Messages, locale: Locale): string {
+export function progressLabel(p: CloneProgress, t: Messages, locale: Locale): string {
   if (p.phase === "connecting" || p.total === 0) return t.connecting;
   const percent = new Intl.NumberFormat(locale, { style: "percent" }).format(p.done / p.total);
   return p.phase === "receiving"

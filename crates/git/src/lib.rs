@@ -41,10 +41,30 @@ impl From<git2::Error> for GitError {
     }
 }
 
-/// Clona em uma pasta nova. Em caso de falha, remove só a pasta que esta função criou.
+/// Clona o histórico completo em uma pasta nova. Em caso de falha, remove só a pasta que esta função criou.
 pub fn clone(
     url: &str,
     target: &Path,
+    cancelled: &AtomicBool,
+    on_progress: &mut dyn FnMut(CloneProgress),
+) -> Result<(), GitError> {
+    clone_new(url, target, false, cancelled, on_progress)
+}
+
+/// Baixa só o último commit, com os arquivos byte a byte como estão no repositório.
+pub fn snapshot(
+    url: &str,
+    target: &Path,
+    cancelled: &AtomicBool,
+    on_progress: &mut dyn FnMut(CloneProgress),
+) -> Result<(), GitError> {
+    clone_new(url, target, true, cancelled, on_progress)
+}
+
+fn clone_new(
+    url: &str,
+    target: &Path,
+    snapshot: bool,
     cancelled: &AtomicBool,
     on_progress: &mut dyn FnMut(CloneProgress),
 ) -> Result<(), GitError> {
@@ -53,7 +73,7 @@ pub fn clone(
         io::ErrorKind::AlreadyExists => GitError::FolderExists,
         _ => GitError::Io(error),
     })?;
-    let result = clone_into(url, target, cancelled, on_progress);
+    let result = clone_into(url, target, snapshot, cancelled, on_progress);
     if result.is_err() {
         let _ = fs::remove_dir_all(target);
     }
@@ -66,6 +86,7 @@ pub fn clone(
 fn clone_into(
     url: &str,
     target: &Path,
+    snapshot: bool,
     cancelled: &AtomicBool,
     on_progress: &mut dyn FnMut(CloneProgress),
 ) -> Result<(), GitError> {
@@ -85,6 +106,10 @@ fn clone_into(
     });
     let mut fetch = FetchOptions::new();
     fetch.remote_callbacks(callbacks);
+    // O transporte local, usado nos testes, não aceita clonagem rasa.
+    if snapshot && url.starts_with("https://") {
+        fetch.depth(1);
+    }
 
     let mut checkout = CheckoutBuilder::new();
     checkout.safe();
@@ -97,9 +122,13 @@ fn clone_into(
     RepoBuilder::new()
         .fetch_options(fetch)
         .with_checkout(checkout)
-        .remote_create(|repo, name, url| {
+        .remote_create(move |repo, name, url| {
             // Sem isto, arquivos em caminhos longos falham no Windows.
             repo.config()?.set_bool("core.longpaths", true)?;
+            if snapshot {
+                // Trocar o fim de linha quebraria scripts e mudaria os hashes.
+                repo.config()?.set_bool("core.autocrlf", false)?;
+            }
             repo.remote(name, url)
         })
         .clone(url, target)?;
@@ -109,6 +138,40 @@ fn clone_into(
     } else {
         Err(GitError::Cancelled)
     }
+}
+
+/// Commit para o qual o ramo padrão aponta no servidor.
+pub fn remote_head(url: &str) -> Result<String, GitError> {
+    let mut remote = git2::Remote::create_detached(url)?;
+    let connection = remote.connect_auth(Direction::Fetch, None, None)?;
+    let head = connection
+        .list()?
+        .iter()
+        .find(|h| h.name() == "HEAD")
+        .map(|h| h.oid());
+    head.map(|oid| oid.to_string())
+        .ok_or_else(|| GitError::Git(git2::Error::from_str("repositório vazio")))
+}
+
+pub fn head_commit(path: &Path) -> Option<String> {
+    let repo = Repository::open(path).ok()?;
+    Some(repo.head().ok()?.peel_to_commit().ok()?.id().to_string())
+}
+
+/// Cria um commit com tudo o que há na pasta. Só para testes de outros crates.
+#[doc(hidden)]
+pub fn commit_all(path: &Path) -> Result<(), git2::Error> {
+    let repo = Repository::init(path)?;
+    repo.config()?.set_bool("core.autocrlf", false)?;
+    let mut index = repo.index()?;
+    index.add_all(["*"], git2::IndexAddOption::DEFAULT, None)?;
+    index.write()?;
+    let tree = repo.find_tree(index.write_tree()?)?;
+    let author = git2::Signature::now("Teste", "teste@example.com")?;
+    let parent = repo.head().ok().map(|h| h.peel_to_commit()).transpose()?;
+    let parents: Vec<_> = parent.iter().collect();
+    repo.commit(Some("HEAD"), &author, &author, "teste", &tree, &parents)?;
+    Ok(())
 }
 
 pub fn origin_url(path: &Path) -> Option<String> {
