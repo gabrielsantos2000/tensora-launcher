@@ -1,6 +1,6 @@
-# Especificação do projeto (nome a definir)
+# Tansora: especificação do projeto
 
-Versão 0.3, 22/12/2026. Rascunho para revisão.
+Versão 0.4, 22/12/2026. Rascunho para revisão.
 
 **Mudou na 0.3:** o launcher não roda mais projetos. Entraram a clonagem em pasta escolhida pelo usuário e as integrações com agentes de código.
 
@@ -254,15 +254,14 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 
 ## 9. Decisões
 
-**Tomadas:** Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
+**Tomadas:** nome Tansora e identidade em [docs/DESIGN.md](docs/DESIGN.md); Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
 
 **Em aberto:**
 
 | # | Decisão | Recomendação |
 |---|---|---|
 | 1 | Licença | GPL-3.0 no app e AGPL-3.0 no servidor, para que versões modificadas distribuídas ou oferecidas em rede continuem abertas |
-| 2 | Nome | Evitar "Hydra", "GitHub" e nomes dos agentes, para não sugerir vínculo |
-| 3 | Idioma | Português e inglês desde o início |
+| 2 | Idioma | Português e inglês desde o início |
 
 ## 10. Ordem de construção da fase 1
 

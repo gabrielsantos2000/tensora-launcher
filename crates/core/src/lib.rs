@@ -8,12 +8,12 @@ use std::future::Future;
 
 pub use editors::Editor;
 pub use error::AppError;
-use launcher_domain::{SearchParams, SearchResults, split_full_name};
-use launcher_github::{ApiError, Fetched, GithubClient};
-use launcher_storage::{CacheEntry, Storage};
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
 use serde::{Serialize, de::DeserializeOwned};
+use tansora_domain::{SearchParams, SearchResults, split_full_name};
+use tansora_github::{ApiError, Fetched, GithubClient};
+use tansora_storage::{CacheEntry, Storage};
 
 const FRESH_SECONDS: i64 = 10 * 60;
 const KEEP_SECONDS: i64 = 30 * 24 * 60 * 60;

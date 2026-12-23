@@ -1,10 +1,10 @@
 [package]
-name = "launcher-git"
+name = "tansora-git"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-launcher-domain.workspace = true
+tansora-domain.workspace = true
 thiserror.workspace = true
 git2 = { version = "0.20", default-features = false, features = ["https"] }
 

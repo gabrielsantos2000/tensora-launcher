@@ -38,6 +38,7 @@ export interface SearchOutcome {
   staleBecause: AppError | null;
 }
 
+export const EMPTY_SEARCH: SearchParams = { text: "", language: "", topic: "", minStars: 0, page: 1 };
 export const PER_PAGE = 30;
 export const MAX_PAGE = 34;
 

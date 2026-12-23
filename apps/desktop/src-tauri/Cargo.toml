@@ -1,22 +1,22 @@
 [package]
-name = "desktop"
-description = "Launcher de projetos open source"
+name = "tansora"
+description = "Explore beyond the code."
 version.workspace = true
 edition.workspace = true
 
 [lib]
 # Nome diferente do binário para evitar conflito no Windows (rust-lang/cargo#8519).
-name = "desktop_lib"
+name = "tansora_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-launcher-core.workspace = true
-launcher-domain.workspace = true
-launcher-github.workspace = true
-launcher-storage.workspace = true
+tansora-core.workspace = true
+tansora-domain.workspace = true
+tansora-github.workspace = true
+tansora-storage.workspace = true
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"

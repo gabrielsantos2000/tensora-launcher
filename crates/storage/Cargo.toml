@@ -1,10 +1,10 @@
 [package]
-name = "launcher-storage"
+name = "tansora-storage"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-launcher-domain.workspace = true
+tansora-domain.workspace = true
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 
 [dev-dependencies]

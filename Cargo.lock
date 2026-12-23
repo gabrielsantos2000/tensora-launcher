@@ -743,20 +743,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "desktop"
-version = "0.1.0"
-dependencies = [
- "launcher-core",
- "launcher-domain",
- "launcher-github",
- "launcher-storage",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
-]
-
-[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2064,60 +2050,6 @@ checksum = "0fbe853b403ae61a04233030ae8a79d94975281ed9770a1f9e246732b534b28d"
 dependencies = [
  "bitflags",
  "serde",
-]
-
-[[package]]
-name = "launcher-core"
-version = "0.1.0"
-dependencies = [
- "launcher-domain",
- "launcher-git",
- "launcher-github",
- "launcher-storage",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "trash",
- "which",
-]
-
-[[package]]
-name = "launcher-domain"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "launcher-git"
-version = "0.1.0"
-dependencies = [
- "git2",
- "launcher-domain",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "launcher-github"
-version = "0.1.0"
-dependencies = [
- "launcher-domain",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "launcher-storage"
-version = "0.1.0"
-dependencies = [
- "launcher-domain",
- "sqlx",
- "tokio",
 ]
 
 [[package]]
@@ -4046,6 +3978,74 @@ dependencies = [
  "pkg-config",
  "toml",
  "version-compare",
+]
+
+[[package]]
+name = "tansora"
+version = "0.1.0"
+dependencies = [
+ "tansora-core",
+ "tansora-domain",
+ "tansora-github",
+ "tansora-storage",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+]
+
+[[package]]
+name = "tansora-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tansora-domain",
+ "tansora-git",
+ "tansora-github",
+ "tansora-storage",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "trash",
+ "which",
+]
+
+[[package]]
+name = "tansora-domain"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "tansora-git"
+version = "0.1.0"
+dependencies = [
+ "git2",
+ "tansora-domain",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tansora-github"
+version = "0.1.0"
+dependencies = [
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "tansora-domain",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tansora-storage"
+version = "0.1.0"
+dependencies = [
+ "sqlx",
+ "tansora-domain",
+ "tokio",
 ]
 
 [[package]]

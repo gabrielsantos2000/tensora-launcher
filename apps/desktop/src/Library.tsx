@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   checkUpdate, chooseEditor, forgetProject, getEditors, getLibrary, getProjectSize, openFolder,
@@ -33,7 +34,11 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
 
   return (
     <div className="view">
-      <main>
+      <header className="split">
+        <div>
+          <h1>{t.library}</h1>
+          <p className="hint">{t.libraryHint}</p>
+        </div>
         <label className="editor">
           {t.editor}
           <select disabled={!editors.installed.length} value={editors.selected ?? ""}
@@ -42,6 +47,8 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
             {editors.installed.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </label>
+      </header>
+      <main>
         {error && <p className="notice" role="alert">{describe(error, t, locale)}</p>}
         {items?.length === 0 && <p className="empty">{t.libraryEmpty}</p>}
         <ul className="library">
@@ -98,36 +105,36 @@ function Row({ item, t, locale, hasEditor, onUsed, onRemove }: {
   ];
 
   return (
-    <article>
+    <article className="card">
       <div className="name">
         <h2>{item.fullName}</h2>
         <span title={item.path}>{item.path}</span>
       </div>
       {item.exists ? <p className="meta">{facts.filter(Boolean).join(" · ")}</p>
-        : <p className="problem">{t.missing}</p>}
+        : <p className="problem"><CircleAlert aria-hidden /> {t.missing}</p>}
       <div className="actions">
         {item.exists && (
           <>
             <button type="button" className="primary" disabled={busy || !hasEditor}
-              onClick={() => void act(() => openInEditor(item.id), onUsed)}>{t.openEditor}</button>
+              onClick={() => void act(() => openInEditor(item.id), onUsed)}><Code aria-hidden /> {t.openEditor}</button>
             <button type="button" disabled={busy}
-              onClick={() => void act(() => openFolder(item.id), onUsed)}>{t.openFolder}</button>
+              onClick={() => void act(() => openFolder(item.id), onUsed)}><FolderOpen aria-hidden /> {t.openFolder}</button>
           </>
         )}
-        <button type="button" className="quiet" disabled={busy} onClick={onRemove}>{t.remove}</button>
+        <button type="button" className="quiet" disabled={busy} onClick={onRemove}><Trash2 aria-hidden /> {t.remove}</button>
         {update === "available" && (
           <span className="update">
             {t.updateAvailable}
             <button type="button" disabled={busy} onClick={() => void act(() => updateProject(item.id), () => {
               setUpdate("upToDate");
               setMessage("updated");
-            })}>{busy ? t.updating : t.update}</button>
+            })}><RefreshCw className={busy ? "spin" : ""} aria-hidden /> {busy ? t.updating : t.update}</button>
           </span>
         )}
       </div>
       <div role="status">
-        {message === "updated" ? <p className="success">{t.updatedNow}</p>
-          : message && <p className="problem">{describe(message, t, locale)}</p>}
+        {message === "updated" ? <p className="success"><CircleCheck aria-hidden /> {t.updatedNow}</p>
+          : message && <p className="problem"><CircleAlert aria-hidden /> {describe(message, t, locale)}</p>}
       </div>
     </article>
   );

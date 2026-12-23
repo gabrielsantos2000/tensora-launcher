@@ -1,3 +1,4 @@
+import { ArrowLeft, CircleAlert, CircleCheck, Download, ExternalLink, FolderOpen, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getCloneParent, getReadme, pickFolder, toAppError, type AppError, type CloneProgress, type Repo } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
@@ -47,7 +48,6 @@ export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, on
   const target = parent && `${parent.replace(/[\\/]+$/, "")}${separator}${name}`;
   const error = folderError ?? (clone?.status === "failed" ? clone.error : null);
   const facts = [
-    `★ ${new Intl.NumberFormat(locale).format(repo.stars)}`,
     repo.language,
     repo.license ?? t.noLicense,
     repo.pushedAt && `${t.updated} ${new Date(repo.pushedAt).toLocaleDateString(locale)}`,
@@ -57,17 +57,20 @@ export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, on
     <div className="view">
       <main>
         <div className="page">
-          <button type="button" className="quiet" onClick={onBack}>← {t.back}</button>
+          <button type="button" className="quiet" onClick={onBack}><ArrowLeft aria-hidden /> {t.back}</button>
           <div className="head title">
             <img src={repo.avatarUrl} alt="" width={56} height={56} />
             <div className="name">
               <h1>{name}</h1>
               <span>{owner}</span>
             </div>
-            <button type="button" className="quiet" onClick={() => onLink(repo.url)}>{t.open}</button>
+            <button type="button" className="quiet" onClick={() => onLink(repo.url)}>{t.open} <ExternalLink aria-hidden /></button>
           </div>
           <p>{repo.description ?? t.noDescription}</p>
-          <p className="meta">{facts.filter(Boolean).join(" · ")}</p>
+          <p className="meta facts">
+            <span title={t.stars}><Star aria-hidden /> {new Intl.NumberFormat(locale).format(repo.stars)}</span>
+            <span>{facts.filter(Boolean).join(" · ")}</span>
+          </p>
 
           <section className="clone" aria-label={t.cloneTitle}>
             <h2>{t.cloneTitle}</h2>
@@ -78,20 +81,20 @@ export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, on
                 <p className="path">{target ? <>{t.willCreate} <code>{target}</code></> : t.noFolder}</p>
                 <div className="actions">
                   <button type="button" className={parent ? "primary" : ""} disabled={!parent}
-                    onClick={() => parent && onClone(parent)}>{t.clone}</button>
+                    onClick={() => parent && onClone(parent)}><Download aria-hidden /> {t.clone}</button>
                   <button type="button" className={parent ? "" : "primary"} onClick={() => void choose()}>
-                    {parent ? t.changeFolder : t.chooseFolder}
+                    <FolderOpen aria-hidden /> {parent ? t.changeFolder : t.chooseFolder}
                   </button>
                 </div>
               </>
             )}
             <div role="status">
               {clone?.status === "done" && (
-                <p className="success">{t.cloned}{" "}
+                <p className="success"><CircleCheck aria-hidden /> {t.cloned}{" "}
                   <button type="button" className="link" onClick={onLibrary}>{t.seeLibrary}</button>
                 </p>
               )}
-              {error && <p className="problem">{describe(error, t, locale)}</p>}
+              {error && <p className="problem"><CircleAlert aria-hidden /> {describe(error, t, locale)}</p>}
             </div>
           </section>
 

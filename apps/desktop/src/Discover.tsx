@@ -1,27 +1,30 @@
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  MAX_PAGE, PER_PAGE, searchRepos, toAppError,
+  EMPTY_SEARCH, MAX_PAGE, PER_PAGE, searchRepos, toAppError,
   type AppError, type Repo, type SearchOutcome, type SearchParams,
 } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
+import RepoCard from "./RepoCard";
 
 const LANGUAGES = [
   "C", "C#", "C++", "Dart", "Go", "Java", "JavaScript", "Kotlin", "Lua", "PHP",
   "Python", "Ruby", "Rust", "Shell", "Swift", "TypeScript", "Zig",
 ];
 const STARS = [10, 100, 1000, 10000];
-const EMPTY: SearchParams = { text: "", language: "", topic: "", minStars: 0, page: 1 };
 
 interface Props {
   t: Messages;
   locale: Locale;
   hidden: boolean;
   onOpen: (repo: Repo) => void;
+  /** Busca pedida pela tela inicial. Um objeto novo dispara uma busca nova. */
+  request: { text: string } | null;
 }
 
-export default function Discover({ t, locale, hidden, onOpen }: Props) {
-  const [form, setForm] = useState(EMPTY);
-  const [active, setActive] = useState(EMPTY);
+export default function Discover({ t, locale, hidden, onOpen, request }: Props) {
+  const [form, setForm] = useState(EMPTY_SEARCH);
+  const [active, setActive] = useState(EMPTY_SEARCH);
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +49,17 @@ export default function Discover({ t, locale, hidden, onOpen }: Props) {
     setLoading(false);
   }
 
-  useEffect(() => void run(EMPTY), []);
+  useEffect(() => {
+    if (!request) return;
+    const params = { ...EMPTY_SEARCH, text: request.text };
+    setForm(params);
+    void run(params);
+  }, [request]);
+
+  // A primeira busca espera o catálogo ser aberto, para poupar o limite do GitHub.
+  useEffect(() => {
+    if (!hidden && latest.current === 0) void run(EMPTY_SEARCH);
+  }, [hidden]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -60,11 +73,16 @@ export default function Discover({ t, locale, hidden, onOpen }: Props) {
   return (
     <div className="view" hidden={hidden}>
       <header>
+        <h1>{t.title}</h1>
+        <p className="hint">{t.catalogHint}</p>
         <form onSubmit={submit} role="search">
           <label className="grow">
             {t.searchLabel}
-            <input type="search" value={form.text} placeholder={t.searchPlaceholder} maxLength={200}
-              onChange={(e) => setForm({ ...form, text: e.target.value })} />
+            <span className="search">
+              <Search aria-hidden />
+              <input type="search" value={form.text} placeholder={t.searchPlaceholder} maxLength={200}
+                onChange={(e) => setForm({ ...form, text: e.target.value })} />
+            </span>
           </label>
           <label>
             {t.language}
@@ -85,7 +103,7 @@ export default function Discover({ t, locale, hidden, onOpen }: Props) {
               {STARS.map((s) => <option key={s} value={s}>{number.format(s)}+</option>)}
             </select>
           </label>
-          <button type="submit">{t.search}</button>
+          <button type="submit" className="primary">{t.search}</button>
         </form>
       </header>
 
@@ -116,7 +134,7 @@ export default function Discover({ t, locale, hidden, onOpen }: Props) {
         </ul>
 
         {outcome && pages > 1 && (
-          <nav aria-label={t.page}>
+          <nav className="pages" aria-label={t.page}>
             <button type="button" disabled={loading || outcome.page <= 1}
               onClick={() => void run({ ...active, page: outcome.page - 1 })}>{t.previous}</button>
             <span>{t.page} {outcome.page} / {pages}</span>
@@ -126,28 +144,5 @@ export default function Discover({ t, locale, hidden, onOpen }: Props) {
         )}
       </main>
     </div>
-  );
-}
-
-function RepoCard({ repo, t, locale, onOpen }: { repo: Repo; t: Messages; locale: Locale; onOpen: () => void }) {
-  const [owner, name] = repo.fullName.split("/");
-  const stars = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(repo.stars);
-  return (
-    <article>
-      <div className="head">
-        <img src={repo.avatarUrl} alt="" width={40} height={40} loading="lazy" />
-        <div className="name">
-          <h2 title={repo.fullName}><button type="button" className="cover" onClick={onOpen}>{name}</button></h2>
-          <span>{owner}</span>
-        </div>
-        <span className="stars" title={t.stars}>★ {stars}</span>
-      </div>
-      <p className="description">{repo.description ?? t.noDescription}</p>
-      <p className="meta">
-        {[repo.language, repo.license ?? t.noLicense,
-          repo.pushedAt && `${t.updated} ${new Date(repo.pushedAt).toLocaleDateString(locale)}`]
-          .filter(Boolean).join(" · ")}
-      </p>
-    </article>
   );
 }

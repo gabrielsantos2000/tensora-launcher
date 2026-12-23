@@ -1,0 +1,33 @@
+# Identidade visual do Tansora
+
+Resumo do Design System 1.0, como aplicado no app. Slogan: **Explore beyond the code.** Assinatura: Discover · Build · Evolve.
+
+## Princípios
+
+- Escuro e com pouco ruído: cerca de 60% preto, 30% roxo escuro e 10% roxo de destaque.
+- Roxo fechado (`#6F5B86`) como assinatura, sem neon nem gradientes em excesso.
+- Dourado (`#C6A86A`) só para raridade e reconhecimento. Estrelas do GitHub não são douradas. A exceção é o próprio símbolo.
+- Raridades: Comum cinza, Incomum verde, Rara azul, Épica roxa, Lendária dourada, sempre com o nome escrito.
+
+## Onde fica cada coisa
+
+| Item | Arquivo |
+|---|---|
+| Cores e fontes | `apps/desktop/src/tokens.css` |
+| Símbolo e nome | `apps/desktop/src/brand/` |
+| Fontes dos ícones do app | `design/icon.svg` e `design/icon-small.svg` |
+| Símbolo de uma cor | `design/mark-mono.svg` |
+| Licenças de fontes e ícones | `apps/desktop/public/licenses/` |
+
+Componentes usam apenas os tokens, nunca cores diretas. Um tema novo só precisa redefinir os tokens.
+
+O `icon.ico` usa a versão simplificada (portal e estrela) até 32 px, porque a órbita some nesses tamanhos, e a completa a partir de 48 px. O comando `tauri icon` sozinho não faz essa separação.
+
+## Regras
+
+- Títulos em Space Grotesk, interface em Inter, caminhos e código em JetBrains Mono.
+- Ícones Lucide de 16 ou 20 px, com traço de 1,75.
+- Cantos de 7 a 8 px. Botões com 38 px de altura.
+- Foco visível de 2 px em `--brand-light`, porque o roxo principal tem pouco contraste sobre os painéis.
+- Transições de 150 ms, desligadas com `prefers-reduced-motion`.
+- Contraste WCAG 2.2 AA; nenhum estado depende só da cor.

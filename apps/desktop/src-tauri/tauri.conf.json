@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Launcher",
+  "productName": "Tansora",
   "version": "0.1.0",
-  "identifier": "dev.launcher.desktop",
+  "identifier": "dev.tansora.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,8 +12,8 @@
   "app": {
     "windows": [
       {
-        "title": "Launcher",
-        "width": 1120,
+        "title": "Tansora",
+        "width": 1200,
         "height": 760,
         "minWidth": 640,
         "minHeight": 480

@@ -1,13 +1,13 @@
 [package]
-name = "launcher-core"
+name = "tansora-core"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-launcher-domain.workspace = true
-launcher-git.workspace = true
-launcher-github.workspace = true
-launcher-storage.workspace = true
+tansora-domain.workspace = true
+tansora-git.workspace = true
+tansora-github.workspace = true
+tansora-storage.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

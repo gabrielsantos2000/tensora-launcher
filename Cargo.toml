@@ -7,11 +7,11 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-launcher-domain = { path = "crates/domain" }
-launcher-github = { path = "crates/github" }
-launcher-storage = { path = "crates/storage" }
-launcher-git = { path = "crates/git" }
-launcher-core = { path = "crates/core" }
+tansora-domain = { path = "crates/domain" }
+tansora-github = { path = "crates/github" }
+tansora-storage = { path = "crates/storage" }
+tansora-git = { path = "crates/git" }
+tansora-core = { path = "crates/core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

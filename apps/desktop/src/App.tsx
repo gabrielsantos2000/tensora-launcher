@@ -1,16 +1,23 @@
+import { BookMarked, House, Languages, LayoutGrid, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Repo } from "./api";
+import mark from "./brand/mark.svg";
+import wordmark from "./brand/wordmark.svg";
 import Discover from "./Discover";
+import Home from "./Home";
 import { initialLocale, messages, type Locale } from "./i18n";
 import Library from "./Library";
 import ProjectPage from "./ProjectPage";
 import { useClones } from "./useClones";
 
+type Tab = "home" | "catalog" | "library";
+
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
-  const [tab, setTab] = useState<"discover" | "library">("discover");
+  const [tab, setTab] = useState<Tab>("home");
   const [repo, setRepo] = useState<Repo | null>(null);
+  const [homeSearch, setHomeSearch] = useState<{ text: string } | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const { clones, start, cancel } = useClones();
   const t = messages[locale];
@@ -20,7 +27,7 @@ export default function App() {
     localStorage.setItem("locale", locale);
   }, [locale]);
 
-  function go(next: typeof tab) {
+  function go(next: Tab) {
     setTab(next);
     setRepo(null);
   }
@@ -31,30 +38,51 @@ export default function App() {
   }
 
   const running = Object.values(clones).filter((c) => c.status === "running").length;
+  const items = [
+    { id: "home", label: t.home, Icon: House },
+    { id: "catalog", label: t.title, Icon: LayoutGrid },
+    { id: "library", label: t.library, Icon: BookMarked },
+  ] as const;
 
   return (
     <div className="app">
-      <div className="bar">
-        <nav className="tabs">
-          <button type="button" aria-current={tab === "discover" ? "page" : undefined} onClick={() => go("discover")}>{t.title}</button>
-          <button type="button" aria-current={tab === "library" ? "page" : undefined} onClick={() => go("library")}>{t.library}</button>
+      <aside className="sidebar">
+        <div className="brand">
+          <img className="mark" src={mark} alt="" />
+          <img className="wordmark" src={wordmark} alt="Tansora" />
+        </div>
+        <nav>
+          {items.map(({ id, label, Icon }) => (
+            <button key={id} type="button" title={label} aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}>
+              <Icon aria-hidden /> <span>{label}</span>
+            </button>
+          ))}
         </nav>
-        {running > 0 && <span className="meta">{t.receiving}: {running}</span>}
-        <button type="button" className="quiet" lang={locale === "en" ? "pt-BR" : "en"}
+        {running > 0 && (
+          <p className="running" title={`${t.cloning}: ${running}`}>
+            <LoaderCircle className="spin" aria-hidden /> <span>{t.cloning}: {running}</span>
+          </p>
+        )}
+        <button type="button" className="language" lang={locale === "en" ? "pt-BR" : "en"}
+          title={locale === "en" ? "Português" : "English"}
           onClick={() => setLocale(locale === "en" ? "pt-BR" : "en")}>
-          {locale === "en" ? "Português" : "English"}
+          <Languages aria-hidden /> <span>{locale === "en" ? "Português" : "English"}</span>
         </button>
-      </div>
-      {openFailed && <p className="notice toast" role="alert">{t.openFailed}</p>}
+      </aside>
 
-      {/* Continua montada para preservar a busca e a rolagem ao voltar. */}
-      <Discover t={t} locale={locale} hidden={tab !== "discover" || repo !== null} onOpen={setRepo} />
-      {tab === "discover" && repo && (
-        <ProjectPage key={repo.id} repo={repo} clone={clones[repo.fullName]} t={t} locale={locale}
-          onBack={() => setRepo(null)} onLink={openLink} onClone={(parent) => void start(repo, parent)}
-          onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} />
-      )}
-      {tab === "library" && <Library t={t} locale={locale} />}
+      <div className="content">
+        {openFailed && <p className="notice toast" role="alert">{t.openFailed}</p>}
+        {/* Início e Catálogo continuam montados para preservar a busca e a rolagem ao voltar. */}
+        <Home t={t} locale={locale} hidden={tab !== "home" || repo !== null} onOpen={setRepo}
+          onSearch={(text) => { if (text) setHomeSearch({ text }); go("catalog"); }} />
+        <Discover t={t} locale={locale} hidden={tab !== "catalog" || repo !== null} onOpen={setRepo} request={homeSearch} />
+        {repo && (
+          <ProjectPage key={repo.id} repo={repo} clone={clones[repo.fullName]} t={t} locale={locale}
+            onBack={() => setRepo(null)} onLink={openLink} onClone={(parent) => void start(repo, parent)}
+            onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} />
+        )}
+        {tab === "library" && !repo && <Library t={t} locale={locale} />}
+      </div>
     </div>
   );
 }

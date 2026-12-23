@@ -1,0 +1,28 @@
+/* Tema "Void". Os componentes usam só estes nomes, nunca cores diretas. */
+:root {
+  color-scheme: dark;
+
+  --brand-primary: #6f5b86;
+  --brand-hover: #76638d;
+  --brand-soft: #2f2638;
+  --brand-light: #b8a5cc;
+  --on-brand: #ffffff;
+
+  --bg-primary: #09090d;
+  --bg-sidebar: #111017;
+  --bg-surface: #191620;
+  --bg-elevated: #211d2a;
+  --border-default: #393342;
+
+  --text-primary: #f4f1f8;
+  --text-secondary: #b7b0c2;
+  --text-muted: #898292;
+
+  --success: #45b987;
+  --error: #e56b75;
+  --warning: #d9a441;
+
+  --font-title: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-code: "JetBrains Mono Variable", Consolas, monospace;
+}

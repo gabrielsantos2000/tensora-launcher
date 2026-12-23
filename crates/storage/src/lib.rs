@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use launcher_domain::Project;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
+use tansora_domain::Project;
 
 pub type Error = sqlx::Error;
 

@@ -1,6 +1,8 @@
-# Launcher (nome provisório)
+# Tansora
 
-Launcher desktop para descobrir projetos open source. As regras e a arquitetura estão em [SPEC.md](SPEC.md).
+**Explore beyond the code.**
+
+Launcher desktop para descobrir projetos open source. As regras e a arquitetura estão em [SPEC.md](SPEC.md), e a identidade visual em [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Desenvolvimento
 

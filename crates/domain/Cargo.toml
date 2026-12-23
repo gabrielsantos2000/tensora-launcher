@@ -1,5 +1,5 @@
 [package]
-name = "launcher-domain"
+name = "tansora-domain"
 version.workspace = true
 edition.workspace = true
 

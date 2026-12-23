@@ -12,6 +12,8 @@ export default defineConfig(() => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
+  // A CSP não permite fontes nem imagens embutidas como data:.
+  build: { assetsInlineLimit: 0 },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,
