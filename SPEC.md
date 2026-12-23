@@ -79,6 +79,8 @@ Uma fase só começa quando a anterior estiver em uso real.
 
 ### Fase 2: Comunidade
 
+Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs/COMUNIDADE.md).
+
 - F2.1 Entrar com GitHub e ter um perfil público.
 - F2.2 Avaliar um projeto ou extensão (recomendo ou não recomendo) com texto. Uma avaliação por pessoa por item.
 - F2.3 Comentar, responder, editar e excluir o próprio conteúdo.
