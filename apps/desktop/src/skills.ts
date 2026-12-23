@@ -19,7 +19,7 @@ export type SkillWarning =
   | { kind: "scripts"; count: number }
   | { kind: "hooks" }
   | { kind: "allowedTools"; tools: string }
-  | { kind: "inlineCommands" };
+  | { kind: "inlineCommands" | "servers" | "executables" | "nodePackages" };
 
 export interface Skill {
   dir: string;
@@ -28,7 +28,19 @@ export interface Skill {
   files: number;
   bytes: number;
   warnings: SkillWarning[];
-  problem: "invalidHeader" | "invalidName" | "tooLarge" | "unsafeFiles" | null;
+  problem: "invalidHeader" | "invalidName" | "tooLarge" | "unsafeFiles"
+    | "externalSource" | "dependencies" | "invalidPlugin" | null;
+}
+
+export interface Plugin extends Skill {
+  version: string | null;
+  active: string[];
+}
+
+export interface Found {
+  commit: string;
+  skills: Skill[];
+  plugins: { name: string; plugins: Plugin[] } | null;
 }
 
 export interface FileChange {
@@ -52,6 +64,8 @@ export interface Plan {
   source: string;
   commit: string;
   steps: PlanStep[];
+  plugin: boolean;
+  commands: string[];
 }
 
 export interface Extension {
@@ -65,6 +79,15 @@ export interface Extension {
   state: "ok" | "modified" | "missing";
 }
 
+export interface InstalledPlugin {
+  id: number;
+  source: string;
+  commit: string;
+  pluginId: string;
+  projectPath: string | null;
+  state: "ok" | "disabled" | "missing" | "unknown";
+}
+
 function progress(report: (p: CloneProgress) => void) {
   const channel = new Channel<CloneProgress>();
   channel.onmessage = report;
@@ -72,9 +95,10 @@ function progress(report: (p: CloneProgress) => void) {
 }
 
 export const getAgents = () => invoke<AgentStatus[]>("get_agents");
-export const getSkillCount = (fullName: string) => invoke<number | null>("get_skill_count", { fullName });
+export const getExtensionHint = (fullName: string) =>
+  invoke<{ skills: number; plugins: boolean } | null>("get_extension_hint", { fullName });
 export const findSkills = (fullName: string, report: (p: CloneProgress) => void) =>
-  invoke<{ commit: string; skills: Skill[] }>("find_skills", { fullName, onProgress: progress(report) });
+  invoke<Found>("find_skills", { fullName, onProgress: progress(report) });
 export const cancelFindSkills = (fullName: string) => invoke<void>("cancel_find_skills", { fullName });
 export const planSkills = (fullName: string, dirs: string[], agents: AgentId[], project: number | null) =>
   invoke<Plan>("plan_skills", { fullName, dirs, agents, project });
@@ -84,3 +108,10 @@ export const getLatestCommit = (fullName: string) => invoke<string>("get_latest_
 export const planUpdate = (id: number, report: (p: CloneProgress) => void) =>
   invoke<Plan>("plan_update", { id, onProgress: progress(report) });
 export const removeExtension = (id: number) => invoke<void>("remove_extension", { id });
+export const planPlugin = (fullName: string, name: string, project: number | null) =>
+  invoke<Plan>("plan_plugin", { fullName, name, project });
+export const getPlugins = () => invoke<InstalledPlugin[]>("get_plugins");
+export const planPluginUpdate = (id: number, report: (p: CloneProgress) => void) =>
+  invoke<Plan>("plan_plugin_update", { id, onProgress: progress(report) });
+export const removePlugin = (id: number) => invoke<void>("remove_plugin", { id });
+export const openInAgent = (id: number, agent: AgentId) => invoke<void>("open_in_agent", { id, agent });

@@ -8,10 +8,10 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus};
 use tensora_core::{
-    AppError, CloneRequest, EditorChoice, Extension, Launcher, LibraryItem, Paths, PlanView,
-    SearchOutcome, SkillSource,
+    AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView, Launcher, LibraryItem,
+    Paths, PlanView, SearchOutcome, SkillSource,
 };
-use tensora_domain::{CloneProgress, Project, SearchParams, UpdateStatus};
+use tensora_domain::{CloneProgress, ExtensionHint, Project, SearchParams, UpdateStatus};
 use tensora_github::GithubClient;
 use tensora_storage::Storage;
 
@@ -144,8 +144,11 @@ async fn get_agents(app: State<'_, App>) -> Reply<Vec<AgentStatus>> {
 }
 
 #[tauri::command]
-async fn get_skill_count(app: State<'_, App>, full_name: String) -> Reply<Option<u32>> {
-    app.skill_count(&full_name, now()).await
+async fn get_extension_hint(
+    app: State<'_, App>,
+    full_name: String,
+) -> Reply<Option<ExtensionHint>> {
+    app.extension_hint(&full_name, now()).await
 }
 
 #[tauri::command]
@@ -176,6 +179,40 @@ async fn plan_skills(
 #[tauri::command]
 async fn apply_plan(app: State<'_, App>, id: u64) -> Reply<()> {
     app.apply_plan(id, now()).await
+}
+
+#[tauri::command]
+async fn plan_plugin(
+    app: State<'_, App>,
+    full_name: String,
+    name: String,
+    project: Option<i64>,
+) -> Reply<PlanView> {
+    app.plan_plugin(&full_name, name, project).await
+}
+
+#[tauri::command]
+async fn get_plugins(app: State<'_, App>) -> Reply<Vec<InstalledPluginView>> {
+    app.plugins().await
+}
+
+#[tauri::command]
+async fn plan_plugin_update(
+    app: State<'_, App>,
+    id: i64,
+    on_progress: Channel<CloneProgress>,
+) -> Reply<PlanView> {
+    app.plan_plugin_update(id, throttled(on_progress)).await
+}
+
+#[tauri::command]
+async fn remove_plugin(app: State<'_, App>, id: i64) -> Reply<()> {
+    app.remove_plugin(id).await
+}
+
+#[tauri::command]
+async fn open_in_agent(app: State<'_, App>, id: i64, agent: Agent) -> Reply<()> {
+    app.open_in_agent(id, agent, now()).await
 }
 
 #[tauri::command]
@@ -266,7 +303,7 @@ pub fn run() {
             open_in_editor,
             open_folder,
             get_agents,
-            get_skill_count,
+            get_extension_hint,
             find_skills,
             cancel_find_skills,
             plan_skills,
@@ -274,7 +311,12 @@ pub fn run() {
             get_extensions,
             get_latest_commit,
             plan_update,
-            remove_extension
+            remove_extension,
+            plan_plugin,
+            get_plugins,
+            plan_plugin_update,
+            remove_plugin,
+            open_in_agent
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");

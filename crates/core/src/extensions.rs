@@ -12,7 +12,8 @@ use std::{
 
 use serde::Serialize;
 use tensora_agents::{
-    Action, Agent, AgentHome, AgentStatus, FileHashes, InstallPlan, Managed, Scope, Skill, Step,
+    Action, Agent, AgentHome, AgentStatus, FileHashes, InstallPlan, Managed, Marketplace,
+    PluginPlan, Scope, Skill, Step,
 };
 use tensora_domain::{CloneProgress, split_full_name};
 use tensora_storage::ExtensionRow;
@@ -38,10 +39,17 @@ pub(crate) struct PendingPlan {
 
 struct Pending {
     id: u64,
-    plan: InstallPlan,
     source: String,
     commit: String,
-    project: Option<PathBuf>,
+    work: Work,
+}
+
+pub(crate) enum Work {
+    Skills {
+        plan: InstallPlan,
+        project: Option<PathBuf>,
+    },
+    Plugin(Box<PluginPlan>),
 }
 
 #[derive(Debug, Serialize)]
@@ -49,6 +57,8 @@ struct Pending {
 pub struct SkillSource {
     pub commit: String,
     pub skills: Vec<Skill>,
+    /// Plugins do Claude Code, se o repositório for um catálogo.
+    pub plugins: Option<Marketplace>,
 }
 
 #[derive(Debug, Serialize)]
@@ -58,6 +68,9 @@ pub struct PlanView {
     pub source: String,
     pub commit: String,
     pub steps: Vec<Step>,
+    pub plugin: bool,
+    /// Comandos que serão executados, quando a instalação usa a CLI do agente.
+    pub commands: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -81,13 +94,13 @@ pub struct Extension {
     pub state: ExtensionState,
 }
 
-fn text(path: &Path) -> Result<String, AppError> {
+pub(crate) fn text(path: &Path) -> Result<String, AppError> {
     path.to_str()
         .map(str::to_owned)
         .ok_or_else(|| AppError::unexpected("caminho não é UTF-8"))
 }
 
-fn json<T: Serialize>(value: &T) -> Result<String, AppError> {
+pub(crate) fn json<T: Serialize>(value: &T) -> Result<String, AppError> {
     serde_json::to_string(value).map_err(AppError::unexpected)
 }
 
@@ -108,7 +121,7 @@ impl<A> Launcher<A> {
         self.paths.agents.detect()
     }
 
-    fn source_dir(&self, full_name: &str) -> Result<PathBuf, AppError> {
+    pub(crate) fn source_dir(&self, full_name: &str) -> Result<PathBuf, AppError> {
         let (owner, name) = split_full_name(full_name)
             .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
         Ok(self.paths.sources.join(owner).join(name))
@@ -207,27 +220,52 @@ impl<A> Launcher<A> {
         })
         .await?;
 
+        let steps = plan.steps.clone();
+        Ok(self.hold(
+            full_name,
+            commit,
+            steps,
+            Vec::new(),
+            Work::Skills { plan, project },
+        ))
+    }
+
+    /// Guarda o plano que o usuário vai revisar.
+    pub(crate) fn hold(
+        &self,
+        source: &str,
+        commit: String,
+        steps: Vec<Step>,
+        commands: Vec<String>,
+        work: Work,
+    ) -> PlanView {
+        let plugin = matches!(work, Work::Plugin(_));
         let id = self.pending.next.fetch_add(1, Ordering::Relaxed);
-        let view = PlanView {
-            id,
-            source: full_name.to_owned(),
-            commit: commit.clone(),
-            steps: plan.steps.clone(),
-        };
+        let source = source.to_owned();
         *self.pending.plan.lock().unwrap() = Some(Pending {
             id,
-            plan,
-            source: full_name.to_owned(),
-            commit,
-            project,
+            source: source.clone(),
+            commit: commit.clone(),
+            work,
         });
-        Ok(view)
+        PlanView {
+            id,
+            source,
+            commit,
+            steps,
+            plugin,
+            commands,
+        }
     }
 
     /// Instala exatamente o plano revisado.
     pub async fn apply_plan(&self, id: u64, now: i64) -> Result<(), AppError> {
         let pending = self.pending.plan.lock().unwrap().take_if(|p| p.id == id);
         let pending = pending.ok_or(AppError::PlanOutdated)?;
+        let (plan, project) = match pending.work {
+            Work::Skills { plan, project } => (plan, project),
+            Work::Plugin(plan) => return self.apply_plugin(*plan, pending.commit, now).await,
+        };
 
         let known: BTreeMap<String, ExtensionRow> = self
             .storage
@@ -237,7 +275,7 @@ impl<A> Launcher<A> {
             .map(|r| (r.path.clone(), r))
             .collect();
         let mut rows = Vec::new();
-        for step in &pending.plan.steps {
+        for step in &plan.steps {
             let path = text(&step.target)?;
             let old = known.get(&path);
             // Conflitos, e cópias iguais que não são nossas, continuam fora do nosso controle.
@@ -256,7 +294,7 @@ impl<A> Launcher<A> {
                 name: step.skill.name.clone(),
                 dir: step.skill.dir.clone(),
                 agents: json(&agents)?,
-                project_path: pending.project.as_deref().map(text).transpose()?,
+                project_path: project.as_deref().map(text).transpose()?,
                 path,
                 files: json(&step.skill.hashes)?,
                 installed_at: now,
@@ -264,7 +302,7 @@ impl<A> Launcher<A> {
         }
 
         let root = self.source_dir(&pending.source)?;
-        let applied = blocking(move || Ok(tensora_agents::apply(&pending.plan, &root)?)).await?;
+        let applied = blocking(move || Ok(tensora_agents::apply(&plan, &root)?)).await?;
         if let Err(error) = self.storage.extensions_put(&rows).await {
             blocking(move || {
                 applied.undo();
@@ -354,7 +392,11 @@ fn skills_key(full_name: &str) -> String {
 fn read_source(dir: &Path) -> Result<SkillSource, AppError> {
     let commit = tensora_git::head_commit(dir).ok_or(AppError::PlanOutdated)?;
     let skills = tensora_agents::scan(dir).map_err(AppError::unexpected)?;
-    Ok(SkillSource { commit, skills })
+    Ok(SkillSource {
+        commit,
+        skills,
+        plugins: tensora_agents::scan_plugins(dir),
+    })
 }
 
 #[cfg(test)]

@@ -23,11 +23,11 @@ export interface Repo {
 
 export type AppError =
   | { kind: "rateLimited"; resetAt: number | null }
-  | { kind: "unexpected"; detail: string }
-  | { kind: "duplicateSkill" | "skillUnsupported"; name: string }
+  | { kind: "unexpected" | "claudeFailed"; detail: string }
+  | { kind: "duplicateSkill" | "skillUnsupported" | "marketplaceTaken"; name: string }
   | {
       kind:
-        | "skillGone" | "planOutdated" | "outsideProject"
+        | "skillGone" | "planOutdated" | "outsideProject" | "passedReview" | "claudeMissing" | "agentMissing"
         | "offline" | "invalidQuery" | "parentMissing" | "folderExists" | "folderChanged"
         | "alreadyCloning" | "cancelled" | "localChanges" | "diverged" | "editorMissing";
     };

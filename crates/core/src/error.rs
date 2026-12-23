@@ -41,8 +41,19 @@ pub enum AppError {
     SkillGone,
     #[error("os arquivos mudaram depois da revisão")]
     PlanOutdated,
+    #[error("o plugin passou da versão revisada")]
+    PassedReview,
     #[error("a pasta aponta para fora do projeto")]
     OutsideProject,
+    #[error("o Claude Code não foi encontrado")]
+    ClaudeMissing,
+    #[error("o agente não foi encontrado")]
+    AgentMissing,
+    #[error("já existe um catálogo com esse nome")]
+    MarketplaceTaken { name: String },
+    /// Mensagem do próprio Claude Code, sem tradução.
+    #[error("{detail}")]
+    ClaudeFailed { detail: String },
     #[error("{detail}")]
     Unexpected { detail: String },
 }
@@ -72,7 +83,11 @@ impl From<AgentError> for AppError {
             AgentError::DuplicateSkill(name) => Self::DuplicateSkill { name },
             AgentError::Unsupported(name) => Self::SkillUnsupported { name },
             AgentError::PlanOutdated => Self::PlanOutdated,
+            AgentError::PassedReview => Self::PassedReview,
             AgentError::OutsideProject => Self::OutsideProject,
+            AgentError::ClaudeMissing => Self::ClaudeMissing,
+            AgentError::MarketplaceTaken(name) => Self::MarketplaceTaken { name },
+            AgentError::Cli(detail) => Self::ClaudeFailed { detail },
             AgentError::Io(_) => Self::unexpected(error),
         }
     }

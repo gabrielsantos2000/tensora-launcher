@@ -1,6 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs, io,
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -12,6 +12,7 @@ use crate::{
 };
 
 const MAX_TEXT: usize = 64 * 1024;
+const MAX_TOTAL_TEXT: usize = 4 * 1024 * 1024;
 
 /// O que o Tensora já instalou em uma pasta, segundo o banco.
 #[derive(Debug, Clone)]
@@ -162,13 +163,23 @@ fn step(
         step.action = Action::Replace;
         step.before = Some(current);
     }
-    step.changes = changes(&source_root.join(&skill.dir), &step)?;
+    let old = step.before.clone().unwrap_or_default();
+    step.changes = changes(
+        &source_root.join(&skill.dir),
+        &step.target,
+        &old,
+        &skill.hashes,
+    );
     Ok(step)
 }
 
-fn changes(source: &Path, step: &Step) -> io::Result<Vec<FileChange>> {
-    let empty = FileHashes::new();
-    let (old, new) = (step.before.as_ref().unwrap_or(&empty), &step.skill.hashes);
+/// Compara duas versões. Um arquivo que não der para ler aparece sem o conteúdo.
+pub(crate) fn changes(
+    source: &Path,
+    old_root: &Path,
+    old: &FileHashes,
+    new: &FileHashes,
+) -> Vec<FileChange> {
     let paths: BTreeSet<&String> = old.keys().chain(new.keys()).collect();
     let mut list = Vec::new();
     for path in paths {
@@ -180,23 +191,38 @@ fn changes(source: &Path, step: &Step) -> io::Result<Vec<FileChange>> {
         };
         let read = |root: &Path, present: bool| {
             if present {
-                fs::read(root.join(path))
+                fs::read(root.join(path)).ok()
             } else {
-                Ok(Vec::new())
+                Some(Vec::new())
             }
         };
-        let before = read(&step.target, status != FileStatus::Added)?;
-        let after = read(source, status != FileStatus::Removed)?;
+        let before = read(old_root, status != FileStatus::Added);
+        let after = read(source, status != FileStatus::Removed);
+        let script = |bytes: &Option<Vec<u8>>| is_script(path, bytes.as_deref().unwrap_or(b""));
         list.push(FileChange {
             path: path.clone(),
             status,
-            script: is_script(path, &after) || is_script(path, &before),
-            text: describe(status, &before, &after),
+            script: script(&after) || script(&before),
+            text: before
+                .zip(after)
+                .and_then(|(b, a)| describe(status, &b, &a)),
         });
     }
-    // O SKILL.md primeiro: é o que o agente lê.
-    list.sort_by_key(|c| c.path != "SKILL.md");
-    Ok(list)
+    // Primeiro o que muda o comportamento do agente, depois os scripts.
+    list.sort_by_key(|c| match c.path.as_str() {
+        "SKILL.md" | ".claude-plugin/plugin.json" | "hooks/hooks.json" | ".mcp.json" => 0,
+        _ if c.script => 1,
+        path if path.ends_with("SKILL.md") => 2,
+        _ => 3,
+    });
+    let mut total = 0;
+    for change in &mut list {
+        total += change.text.as_ref().map_or(0, String::len);
+        if total > MAX_TOTAL_TEXT {
+            change.text = None;
+        }
+    }
+    list
 }
 
 fn describe(status: FileStatus, before: &[u8], after: &[u8]) -> Option<String> {
@@ -209,6 +235,13 @@ fn describe(status: FileStatus, before: &[u8], after: &[u8]) -> Option<String> {
             .filter(|t| !t.contains('\0'))
     };
     let (before, after) = (text(before)?, text(after)?);
+    // O Git do Windows pode ter trocado só o fim de linha; isso esconderia a mudança real.
+    let (unix_before, unix_after) = (before.replace("\r\n", "\n"), after.replace("\r\n", "\n"));
+    let (before, after) = if unix_before == unix_after {
+        (before, after)
+    } else {
+        (unix_before.as_str(), unix_after.as_str())
+    };
     Some(match status {
         FileStatus::Added => after.to_owned(),
         FileStatus::Removed => before.to_owned(),

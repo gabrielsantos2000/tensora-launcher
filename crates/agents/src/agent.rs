@@ -15,6 +15,10 @@ pub enum Agent {
 impl Agent {
     pub const ALL: [Agent; 3] = [Agent::ClaudeCode, Agent::Codex, Agent::OpenCode];
 
+    pub(crate) fn program(self) -> Result<PathBuf, which::Error> {
+        which::which(self.command())
+    }
+
     fn command(self) -> &'static str {
         match self {
             Agent::ClaudeCode => "claude",
@@ -46,7 +50,9 @@ pub enum Scope {
 #[derive(Debug, Clone)]
 pub struct AgentHome {
     home: PathBuf,
-    claude: PathBuf,
+    pub(crate) claude: PathBuf,
+    /// Pasta escolhida por nós: a CLI do Claude Code precisa ser avisada para não usar a real.
+    pub(crate) isolated: bool,
     codex: PathBuf,
     opencode: PathBuf,
 }
@@ -58,12 +64,14 @@ impl AgentHome {
             codex: home.join(".codex"),
             opencode: home.join(".config").join("opencode"),
             home,
+            isolated: true,
         }
     }
 
     /// Respeita as variáveis que os próprios agentes usam para mudar de pasta.
     pub fn from_env() -> Option<Self> {
         let mut dirs = Self::new(std::env::home_dir()?);
+        dirs.isolated = false;
         let var = |name| {
             std::env::var_os(name)
                 .map(PathBuf::from)
@@ -86,7 +94,7 @@ impl AgentHome {
             .into_iter()
             .map(|agent| AgentStatus {
                 agent,
-                command: which::which(agent.command()).is_ok(),
+                command: agent.program().is_ok(),
                 config: match agent {
                     Agent::ClaudeCode => &self.claude,
                     Agent::Codex => &self.codex,

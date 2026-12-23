@@ -3,16 +3,22 @@
 
 mod agent;
 mod apply;
+mod claude;
 mod plan;
+mod plugin;
 mod skill;
+mod terminal;
 
 use std::{io, path::Path};
 
 pub use agent::{Agent, AgentHome, AgentStatus, Scope};
 pub use apply::{Applied, apply, is_modified, move_out};
+pub use claude::{ClaudeCli, InstalledPlugin, KnownMarketplace};
 pub use plan::{Action, FileChange, FileStatus, InstallPlan, Managed, Step, plan};
+pub use plugin::{ManagedPlugin, Marketplace, Plugin, PluginPlan, plan_plugin, scan_plugins};
 use sha2::{Digest, Sha256};
 pub use skill::{Skill, SkillProblem, SkillWarning, scan};
+pub use terminal::open_agent;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AgentError {
@@ -22,8 +28,16 @@ pub enum AgentError {
     Unsupported(String),
     #[error("os arquivos mudaram depois da revisão")]
     PlanOutdated,
+    #[error("o plugin foi atualizado para uma versão mais nova que a revisada")]
+    PassedReview,
     #[error("a pasta do agente aponta para fora do projeto")]
     OutsideProject,
+    #[error("o Claude Code não foi encontrado")]
+    ClaudeMissing,
+    #[error("já existe um catálogo com esse nome: {0}")]
+    MarketplaceTaken(String),
+    #[error("{0}")]
+    Cli(String),
     #[error(transparent)]
     Io(#[from] io::Error),
 }

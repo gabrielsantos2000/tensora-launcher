@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
+import { Bot, CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   checkUpdate, chooseEditor, forgetProject, getEditors, getLibrary, getProjectSize, openFolder,
@@ -7,10 +7,14 @@ import {
 } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import { formatSize } from "./ProjectPage";
+import { AGENT_NAMES, getAgents, openInAgent, type AgentId } from "./skills";
 
 export default function Library({ t, locale }: { t: Messages; locale: Locale }) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [editors, setEditors] = useState<EditorChoice>({ installed: [], selected: null });
+  const [agents, setAgents] = useState<AgentId[]>([]);
+  const [chosenAgent, setChosenAgent] = useState(localStorage.getItem("agent"));
+  const agent = agents.find((a) => a === chosenAgent) ?? agents[0] ?? null;
   const [error, setError] = useState<AppError | null>(null);
   const [removing, setRemoving] = useState<LibraryItem | null>(null);
 
@@ -20,6 +24,7 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
   useEffect(() => {
     void reload();
     getEditors().then(setEditors, fail);
+    getAgents().then((list) => setAgents(list.filter((a) => a.command).map((a) => a.agent)), fail);
   }, []);
 
   async function pickEditor(id: string) {
@@ -39,6 +44,15 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
           <h1>{t.library}</h1>
           <p className="hint">{t.libraryHint}</p>
         </div>
+        <div className="tools">
+        <label className="editor">
+          {t.agent}
+          <select disabled={!agent} value={agent ?? ""}
+            onChange={(e) => { localStorage.setItem("agent", e.target.value); setChosenAgent(e.target.value); }}>
+            {!agent && <option value="">{t.noAgent}</option>}
+            {agents.map((a) => <option key={a} value={a}>{AGENT_NAMES[a]}</option>)}
+          </select>
+        </label>
         <label className="editor">
           {t.editor}
           <select disabled={!editors.installed.length} value={editors.selected ?? ""}
@@ -47,6 +61,7 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
             {editors.installed.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </label>
+        </div>
       </header>
       <main>
         {error && <p className="notice" role="alert">{describe(error, t, locale)}</p>}
@@ -54,7 +69,7 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
         <ul className="library">
           {items?.map((item) => (
             <li key={item.id}>
-              <Row item={item} t={t} locale={locale} hasEditor={editors.selected !== null}
+              <Row item={item} t={t} locale={locale} hasEditor={editors.selected !== null} agent={agent}
                 onUsed={reload} onRemove={() => setRemoving(item)} />
             </li>
           ))}
@@ -68,8 +83,8 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
   );
 }
 
-function Row({ item, t, locale, hasEditor, onUsed, onRemove }: {
-  item: LibraryItem; t: Messages; locale: Locale; hasEditor: boolean; onUsed: () => void; onRemove: () => void;
+function Row({ item, t, locale, hasEditor, agent, onUsed, onRemove }: {
+  item: LibraryItem; t: Messages; locale: Locale; hasEditor: boolean; agent: AgentId | null; onUsed: () => void; onRemove: () => void;
 }) {
   const [size, setSize] = useState<number | null>(null);
   const [update, setUpdate] = useState<UpdateStatus>("unknown");
@@ -117,6 +132,10 @@ function Row({ item, t, locale, hasEditor, onUsed, onRemove }: {
           <>
             <button type="button" className="primary" disabled={busy || !hasEditor}
               onClick={() => void act(() => openInEditor(item.id), onUsed)}><Code aria-hidden /> {t.openEditor}</button>
+            {agent && (
+              <button type="button" disabled={busy} title={AGENT_NAMES[agent]}
+                onClick={() => void act(() => openInAgent(item.id, agent), onUsed)}><Bot aria-hidden /> {t.openAgent}</button>
+            )}
             <button type="button" disabled={busy}
               onClick={() => void act(() => openFolder(item.id), onUsed)}><FolderOpen aria-hidden /> {t.openFolder}</button>
           </>

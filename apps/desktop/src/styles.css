@@ -196,7 +196,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.65); }
 .choices { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: start; }
 fieldset { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; }
 legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
-.review { width: min(760px, calc(100vw - 48px)); max-width: none; max-height: calc(100vh - 48px); grid-template-rows: auto auto minmax(0, 1fr); }
+.review { width: min(760px, calc(100vw - 48px)); max-width: none; max-height: calc(100vh - 48px); }
+.review[open] { display: flex; flex-direction: column; }
+.review > * { flex: none; }
+.review > .steps { flex: 0 1 auto; min-height: 120px; }
 .review .steps { overflow-y: auto; align-content: start; }
 .step { display: grid; gap: 8px; }
 .step-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -213,3 +216,13 @@ details[open] > summary::before { transform: rotate(90deg); }
   margin: 4px 0 8px; padding: 12px; max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   font: 12px/1.55 var(--font-code); background: var(--bg-surface); border-radius: 6px;
 }
+.plugin { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.plugin > div { min-width: 0; }
+.plugin button { flex: none; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.commands pre {
+  margin: 6px 0 0; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 12px/1.6 var(--font-code); background: var(--bg-primary); border-radius: 6px;
+}
+.plugin .warnings { padding-left: 0; }
+.plugin .meta { margin-top: 4px; }

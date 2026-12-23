@@ -123,6 +123,9 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - Se já existir uma skill com o mesmo nome, o launcher pergunta; nunca substitui em silêncio.
 - Quando o agente tem um comando oficial para a tarefa, ele é preferido à edição direta de arquivos.
 - O launcher só remove o que ele mesmo instalou. Se o usuário alterou os arquivos, avisa antes.
+- Só são instalados plugins cujo conteúdo está no próprio repositório. Os que vêm de outro lugar ou instalam dependências são mostrados com o motivo, porque não podem ser revisados antes.
+- O commit que o Claude Code baixou é comparado com o revisado antes e depois de instalar.
+- Remover um plugin não remove o catálogo do Claude Code, que pode ter outros plugins em uso.
 - Um novo agente é adicionado com um novo adaptador, sem mudar o restante do app.
 
 ## 5. Regras de gamificação
@@ -206,7 +209,7 @@ pub fn plan(home, source_root, source, skills, agents, scope, managed) -> Result
 pub fn apply(plan: &InstallPlan, source_root: &Path) -> Result<Applied>;
 ```
 
-Os três agentes usam o mesmo formato de skill e só mudam de pasta, então são um `enum Agent` em vez de um adaptador por agente. Plugins e MCP, que dependem da CLI de cada agente, podem pedir essa separação depois.
+Os três agentes usam o mesmo formato de skill e só mudam de pasta, então são um `enum Agent` em vez de um adaptador por agente. Plugins usam a CLI oficial do Claude Code, em `claude.rs`, com o mesmo formato de plano.
 
 ### Fluxo de instalação
 
@@ -219,7 +222,8 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 | Tabela | Conteúdo |
 |---|---|
 | `projects` | Repositório, caminho, commit, último uso |
-| `extensions` | Origem, commit, agentes, alcance, arquivos e hashes |
+| `extensions` | Skills: origem, commit, agentes, alcance, arquivos e hashes |
+| `plugins` | Plugins: origem, commit, id, alcance, arquivos e hashes |
 | `xp_events` | Tipo, origem, pontos, data. O total é sempre derivado daqui |
 | `achievements` | Conquista e data |
 | `api_cache` | Resposta, ETag, validade |

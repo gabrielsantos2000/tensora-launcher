@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use reqwest::{StatusCode, header};
 use serde::Deserialize;
-use tensora_domain::{PER_PAGE, Repo, SearchParams, SearchResults};
+use tensora_domain::{ExtensionHint, PER_PAGE, Repo, SearchParams, SearchResults};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -68,12 +68,12 @@ impl GithubClient {
         })
     }
 
-    /// Quantas skills o repositório parece ter, sem baixá-lo.
-    pub async fn skill_count(
+    /// Skills e plugins que o repositório parece ter, sem baixá-lo.
+    pub async fn extension_hint(
         &self,
         full_name: &str,
         etag: Option<&str>,
-    ) -> Result<Fetched<Option<u32>>, ApiError> {
+    ) -> Result<Fetched<Option<ExtensionHint>>, ApiError> {
         let request = self
             .http
             .get(format!(
@@ -86,7 +86,10 @@ impl GithubClient {
         };
         if response.status() == StatusCode::NOT_FOUND {
             return Ok(Fetched::Modified {
-                value: Some(0),
+                value: Some(ExtensionHint {
+                    skills: 0,
+                    plugins: false,
+                }),
                 etag: None,
             });
         }
@@ -95,7 +98,7 @@ impl GithubClient {
             .await
             .map_err(|e| ApiError::Unexpected(e.to_string()))?;
         Ok(Fetched::Modified {
-            value: count_skills(&tree),
+            value: hint(&tree),
             etag,
         })
     }
@@ -128,10 +131,14 @@ impl GithubClient {
 }
 
 /// `None` quando o repositório é grande demais para o GitHub listar por inteiro.
-fn count_skills(tree: &ApiTree) -> Option<u32> {
+fn hint(tree: &ApiTree) -> Option<ExtensionHint> {
     let is_skill = |e: &&ApiEntry| e.path == "SKILL.md" || e.path.ends_with("/SKILL.md");
-    let count = tree.tree.iter().filter(is_skill).count() as u32;
-    (!tree.truncated).then_some(count)
+    let skills = tree.tree.iter().filter(is_skill).count() as u32;
+    let plugins = tree
+        .tree
+        .iter()
+        .any(|e| e.path == ".claude-plugin/marketplace.json");
+    (!tree.truncated).then_some(ExtensionHint { skills, plugins })
 }
 
 #[derive(Deserialize)]
@@ -267,12 +274,18 @@ mod tests {
     fn conta_skills_e_reconhece_lista_cortada() {
         let tree = |cut: bool| -> ApiTree {
             let json = format!(
-                r#"{{"truncated":{cut},"tree":[{{"path":"SKILL.md"}},{{"path":"a/SKILL.md"}},{{"path":"a/NOTSKILL.md"}}]}}"#
+                r#"{{"truncated":{cut},"tree":[{{"path":".claude-plugin/marketplace.json"}},{{"path":"SKILL.md"}},{{"path":"a/SKILL.md"}},{{"path":"a/NOTSKILL.md"}}]}}"#
             );
             serde_json::from_str(&json).unwrap()
         };
-        assert_eq!(count_skills(&tree(false)), Some(2));
-        assert_eq!(count_skills(&tree(true)), None);
+        assert_eq!(
+            hint(&tree(false)),
+            Some(ExtensionHint {
+                skills: 2,
+                plugins: true
+            })
+        );
+        assert_eq!(hint(&tree(true)), None);
     }
 
     #[test]

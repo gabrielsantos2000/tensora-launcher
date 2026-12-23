@@ -1,6 +1,7 @@
 //! Banco local SQLite.
 
 mod extensions;
+mod plugins;
 
 use std::path::Path;
 
@@ -8,6 +9,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 use tensora_domain::Project;
 
 pub use extensions::ExtensionRow;
+pub use plugins::PluginRow;
 
 pub type Error = sqlx::Error;
 

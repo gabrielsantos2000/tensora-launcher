@@ -111,6 +111,15 @@ pub enum UpdateStatus {
     Unknown,
 }
 
+/// O que dá para saber sobre extensões de um repositório sem baixá-lo.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtensionHint {
+    pub skills: u32,
+    /// Tem um catálogo de plugins do Claude Code.
+    pub plugins: bool,
+}
+
 /// Separa `dono/nome`, recusando qualquer coisa que possa virar outro caminho ou URL.
 pub fn split_full_name(full_name: &str) -> Option<(&str, &str)> {
     let valid = |part: &str| {

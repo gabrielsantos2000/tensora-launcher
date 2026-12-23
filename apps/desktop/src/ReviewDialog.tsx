@@ -36,8 +36,14 @@ export default function ReviewDialog({ plan, t, locale, onClose }: {
         <p className="meta">{plan.source} · <code>{plan.commit.slice(0, 7)}</code></p>
       </div>
       <p className="caution"><TriangleAlert aria-hidden /> {t.reviewHint}</p>
+      {plan.commands.length > 0 && (
+        <div className="commands">
+          <p className="meta">{t.commandsHint}</p>
+          <pre tabIndex={0}>{plan.commands.join("\n")}</pre>
+        </div>
+      )}
       <ul className="steps">
-        {plan.steps.map((step) => <li key={step.target}><Step step={step} t={t} /></li>)}
+        {plan.steps.map((step) => <li key={step.target}><Step step={step} plugin={plan.plugin} t={t} /></li>)}
       </ul>
       {error && <p className="problem" role="alert"><CircleAlert aria-hidden /> {describe(error, t, locale)}</p>}
       <div className="actions">
@@ -52,7 +58,7 @@ export default function ReviewDialog({ plan, t, locale, onClose }: {
   );
 }
 
-function Step({ step, t }: { step: PlanStep; t: Messages }) {
+function Step({ step, plugin, t }: { step: PlanStep; plugin: boolean; t: Messages }) {
   return (
     <section className="step">
       <div className="step-title">
@@ -61,7 +67,8 @@ function Step({ step, t }: { step: PlanStep; t: Messages }) {
         <span className="meta">{step.agents.map((a) => AGENT_NAMES[a]).join(" + ")}</span>
       </div>
       <p className="path"><code>{step.target}</code></p>
-      {step.action === "conflict" && <p className="problem"><CircleAlert aria-hidden /> {t.conflictHint}</p>}
+      {step.action === "conflict" && <p className="problem"><CircleAlert aria-hidden /> {plugin ? t.pluginConflict : t.conflictHint}</p>}
+      {plugin && step.action === "upToDate" && <p className="meta">{t.pluginCurrent}</p>}
       {step.action === "replace" && step.modified && (
         <p className="caution"><TriangleAlert aria-hidden /> {t.modifiedHint}</p>
       )}

@@ -4,25 +4,52 @@ import { toAppError, type AppError } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import ReviewDialog from "./ReviewDialog";
 import {
-  AGENT_NAMES, getAgents, getExtensions, getLatestCommit, planUpdate, removeExtension,
-  type AgentStatus, type Extension, type Plan,
+  AGENT_NAMES, getAgents, getExtensions, getLatestCommit, getPlugins, planPluginUpdate, planUpdate,
+  removeExtension, removePlugin, type AgentStatus, type Plan,
 } from "./skills";
+
+/** Skill ou plugin, no formato que o cartão mostra. */
+interface Item {
+  key: string;
+  id: number;
+  plugin: boolean;
+  name: string;
+  path: string;
+  source: string;
+  commit: string;
+  agents: string;
+  projectPath: string | null;
+  state: "ok" | "modified" | "disabled" | "missing" | "unknown";
+}
+
+async function loadItems(): Promise<Item[]> {
+  const [skills, plugins] = await Promise.all([getExtensions(), getPlugins()]);
+  return [
+    ...plugins.map((p) => ({
+      ...p, key: `plugin-${p.id}`, plugin: true, name: p.pluginId.split("@")[0], path: p.projectPath ?? p.pluginId,
+      agents: AGENT_NAMES.claudeCode,
+    })),
+    ...skills.map((s) => ({
+      ...s, key: `skill-${s.id}`, plugin: false, agents: s.agents.map((a) => AGENT_NAMES[a]).join(" + "),
+    })),
+  ];
+}
 
 export default function Agents({ t, locale }: { t: Messages; locale: Locale }) {
   const [agents, setAgents] = useState<AgentStatus[]>([]);
-  const [items, setItems] = useState<Extension[] | null>(null);
+  const [items, setItems] = useState<Item[] | null>(null);
   const [latest, setLatest] = useState<Record<string, string>>({});
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [removing, setRemoving] = useState<Extension | null>(null);
-  const [busy, setBusy] = useState<number | null>(null);
+  const [removing, setRemoving] = useState<Item | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
 
   const fail = (e: unknown) => setError(toAppError(e));
-  const reload = () => getExtensions().then(setItems);
+  const reload = () => loadItems().then(setItems);
 
   useEffect(() => {
     // Tudo de uma vez, para a página não se deslocar enquanto carrega.
-    Promise.all([getAgents(), getExtensions()]).then(([status, list]) => {
+    Promise.all([getAgents(), loadItems()]).then(([status, list]) => {
       setAgents(status);
       setItems(list);
       for (const source of new Set(list.map((i) => i.source))) {
@@ -32,11 +59,11 @@ export default function Agents({ t, locale }: { t: Messages; locale: Locale }) {
     }, fail);
   }, []);
 
-  async function update(item: Extension) {
+  async function update(item: Item) {
     setError(null);
-    setBusy(item.id);
+    setBusy(item.key);
     try {
-      setPlan(await planUpdate(item.id, () => {}));
+      setPlan(await (item.plugin ? planPluginUpdate : planUpdate)(item.id, () => {}));
     } catch (e) {
       fail(e);
     }
@@ -55,7 +82,7 @@ export default function Agents({ t, locale }: { t: Messages; locale: Locale }) {
             <li key={a.agent} className="card">
               <h2>{AGENT_NAMES[a.agent]}</h2>
               {a.command ? <p className="success"><CircleCheck aria-hidden /> {t.agentReady}</p>
-                : <p className="meta state"><CircleDashed aria-hidden /> {a.config ? t.agentConfigOnly : t.agentMissing}</p>}
+                : <p className="meta state"><CircleDashed aria-hidden /> {a.config ? t.agentConfigOnly : t.agentAbsent}</p>}
               <p className="path"><code>{a.skillsDir}</code></p>
             </li>
           ))}
@@ -67,22 +94,24 @@ export default function Agents({ t, locale }: { t: Messages; locale: Locale }) {
           {items?.map((item) => {
             const outdated = latest[item.source] && latest[item.source] !== item.commit;
             return (
-              <li key={item.id}>
+              <li key={item.key}>
                 <article className="card">
                   <div className="name">
                     <h2>{item.name}</h2>
                     <span title={item.path}>{item.path}</span>
                   </div>
                   <p className="meta">
-                    {[item.source, item.commit.slice(0, 7), item.agents.map((a) => AGENT_NAMES[a]).join(" + "),
+                    {[item.plugin ? "Plugin" : "Skill", item.source, item.commit.slice(0, 7), item.agents,
                       item.projectPath ? t.scopeOne : t.scopeUser].join(" · ")}
                   </p>
-                  {item.state === "missing" && <p className="problem"><CircleAlert aria-hidden /> {t.missing}</p>}
+                  {item.state === "missing" && <p className="problem"><CircleAlert aria-hidden /> {item.plugin ? t.pluginMissing : t.missing}</p>}
                   {item.state === "modified" && <p className="caution"><CircleAlert aria-hidden /> {t.extensionModified}</p>}
+                  {item.state === "disabled" && <p className="meta">{t.pluginDisabled}</p>}
+                  {item.state === "unknown" && <p className="caution"><CircleAlert aria-hidden /> {t.pluginUnknown}</p>}
                   <div className="actions">
                     {(outdated || item.state === "missing") && (
                       <button type="button" disabled={busy !== null} onClick={() => void update(item)}>
-                        <RefreshCw className={busy === item.id ? "spin" : ""} aria-hidden />{" "}
+                        <RefreshCw className={busy === item.key ? "spin" : ""} aria-hidden />{" "}
                         {item.state === "missing" ? t.reinstall : t.reviewUpdate}
                       </button>
                     )}
@@ -105,7 +134,7 @@ export default function Agents({ t, locale }: { t: Messages; locale: Locale }) {
 }
 
 function Remove({ item, t, locale, onClose }: {
-  item: Extension; t: Messages; locale: Locale; onClose: (removed: boolean) => void;
+  item: Item; t: Messages; locale: Locale; onClose: (removed: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +144,7 @@ function Remove({ item, t, locale, onClose }: {
   async function confirm() {
     setBusy(true);
     try {
-      await removeExtension(item.id);
+      await (item.plugin ? removePlugin : removeExtension)(item.id);
       onClose(true);
     } catch (e) {
       setError(toAppError(e));
@@ -126,12 +155,12 @@ function Remove({ item, t, locale, onClose }: {
   return (
     <dialog ref={dialog} aria-labelledby="remove-skill"
       onCancel={(e) => { e.preventDefault(); if (!busy) onClose(false); }}>
-      <h2 id="remove-skill">{t.removeSkill} {item.name}?</h2>
+      <h2 id="remove-skill">{item.plugin ? t.removePlugin : t.removeSkill} {item.name}?</h2>
       <p className="path"><code>{item.path}</code></p>
-      <p className="meta">{t.removeSkillHint} {item.agents.map((a) => AGENT_NAMES[a]).join(", ")}.</p>
+      <p className="meta">{item.plugin ? t.removePluginHint : `${t.removeSkillHint} ${item.agents}.`}</p>
       {error && <p className="problem" role="alert">{describe(error, t, locale)}</p>}
       <div className="actions">
-        <button type="button" className="danger" disabled={busy} onClick={() => void confirm()}>{t.moveToTrash}</button>
+        <button type="button" className="danger" disabled={busy} onClick={() => void confirm()}>{item.plugin ? t.uninstall : t.moveToTrash}</button>
         <button type="button" className="quiet" autoFocus disabled={busy} onClick={() => onClose(false)}>{t.cancel}</button>
       </div>
     </dialog>

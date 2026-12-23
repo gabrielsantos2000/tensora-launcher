@@ -23,6 +23,12 @@ pub enum SkillProblem {
     TooLarge,
     /// Links simbólicos ou arquivos ilegíveis.
     UnsafeFiles,
+    /// O plugin fica em outro lugar e não pode ser revisado aqui.
+    ExternalSource,
+    /// O plugin instalaria outros plugins junto.
+    Dependencies,
+    /// Pasta ou plugin.json inválido.
+    InvalidPlugin,
 }
 
 /// Algo que o usuário deve olhar antes de instalar. Não significa que seja malicioso.
@@ -40,6 +46,12 @@ pub enum SkillWarning {
     },
     /// Comandos embutidos no texto, executados quando a skill é carregada.
     InlineCommands,
+    /// Programas que o agente inicia sozinho, como servidores MCP.
+    Servers,
+    /// Executáveis que passam a ficar disponíveis para o agente.
+    Executables,
+    /// Pacotes do npm instalados junto.
+    NodePackages,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -152,23 +164,30 @@ fn read(root: &Path, dir: String) -> Skill {
             .warnings
             .push(SkillWarning::Scripts { count: scripts });
     }
+    skill.warnings.extend(text_warnings(&header, body));
+    skill
+}
+
+/// Avisos sobre um texto que o agente lê.
+pub(crate) fn text_warnings(header: &Mapping, body: &str) -> Vec<SkillWarning> {
+    let mut warnings = Vec::new();
     if header.contains_key("hooks") {
-        skill.warnings.push(SkillWarning::Hooks);
+        warnings.push(SkillWarning::Hooks);
     }
     if let Some(tools) = header
         .get("allowed-tools")
         .map(tool_list)
         .filter(|t| !t.is_empty())
     {
-        skill.warnings.push(SkillWarning::AllowedTools { tools });
+        warnings.push(SkillWarning::AllowedTools { tools });
     }
     if body.contains("!`") || body.contains("```!") {
-        skill.warnings.push(SkillWarning::InlineCommands);
+        warnings.push(SkillWarning::InlineCommands);
     }
-    skill
+    warnings
 }
 
-fn split_header(text: &str) -> Option<(Mapping, &str)> {
+pub(crate) fn split_header(text: &str) -> Option<(Mapping, &str)> {
     let text = text.trim_start_matches('\u{feff}');
     let rest = text
         .strip_prefix("---")?

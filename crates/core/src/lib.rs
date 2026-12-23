@@ -4,6 +4,7 @@ mod editors;
 mod error;
 mod extensions;
 mod library;
+mod plugins;
 
 use std::future::Future;
 
@@ -13,8 +14,9 @@ use extensions::PendingPlan;
 pub use extensions::{Extension, ExtensionState, Paths, PlanView, SkillSource};
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
+pub use plugins::{InstalledPluginView, PluginState};
 use serde::{Serialize, de::DeserializeOwned};
-use tensora_domain::{SearchParams, SearchResults, split_full_name};
+use tensora_domain::{ExtensionHint, SearchParams, SearchResults, split_full_name};
 use tensora_github::{ApiError, Fetched, GithubClient};
 use tensora_storage::{CacheEntry, Storage};
 
@@ -34,11 +36,11 @@ pub trait RepoApi: Send + Sync {
         etag: Option<&str>,
     ) -> impl Future<Output = Result<Fetched<Option<String>>, ApiError>> + Send;
 
-    fn skill_count(
+    fn extension_hint(
         &self,
         full_name: &str,
         etag: Option<&str>,
-    ) -> impl Future<Output = Result<Fetched<Option<u32>>, ApiError>> + Send;
+    ) -> impl Future<Output = Result<Fetched<Option<ExtensionHint>>, ApiError>> + Send;
 }
 
 impl RepoApi for GithubClient {
@@ -58,12 +60,12 @@ impl RepoApi for GithubClient {
         GithubClient::readme(self, full_name, etag).await
     }
 
-    async fn skill_count(
+    async fn extension_hint(
         &self,
         full_name: &str,
         etag: Option<&str>,
-    ) -> Result<Fetched<Option<u32>>, ApiError> {
-        GithubClient::skill_count(self, full_name, etag).await
+    ) -> Result<Fetched<Option<ExtensionHint>>, ApiError> {
+        GithubClient::extension_hint(self, full_name, etag).await
     }
 }
 
@@ -213,13 +215,17 @@ impl<A: RepoApi> Launcher<A> {
 
 impl<A: RepoApi> Launcher<A> {
     /// `None` quando não dá para saber sem baixar o repositório.
-    pub async fn skill_count(&self, full_name: &str, now: i64) -> Result<Option<u32>, AppError> {
+    pub async fn extension_hint(
+        &self,
+        full_name: &str,
+        now: i64,
+    ) -> Result<Option<ExtensionHint>, AppError> {
         split_full_name(full_name)
             .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
-        let key = format!("skills:{full_name}");
+        let key = format!("extensions:{full_name}");
         let cached = self
             .cached(&key, now, |etag| async move {
-                self.api.skill_count(full_name, etag.as_deref()).await
+                self.api.extension_hint(full_name, etag.as_deref()).await
             })
             .await?;
         Ok(cached.value)
@@ -258,11 +264,11 @@ mod tests {
             unreachable!()
         }
 
-        async fn skill_count(
+        async fn extension_hint(
             &self,
             _: &str,
             _: Option<&str>,
-        ) -> Result<Fetched<Option<u32>>, ApiError> {
+        ) -> Result<Fetched<Option<ExtensionHint>>, ApiError> {
             unreachable!()
         }
     }
