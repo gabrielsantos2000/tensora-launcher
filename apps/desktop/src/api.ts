@@ -5,6 +5,8 @@ export interface SearchParams {
   language: string;
   topic: string;
   minStars: number;
+  /** AAAA-MM-DD; vazia não filtra. */
+  createdAfter: string;
   page: number;
 }
 
@@ -53,7 +55,7 @@ export interface SearchOutcome {
   staleBecause: AppError | null;
 }
 
-export const EMPTY_SEARCH: SearchParams = { text: "", language: "", topic: "", minStars: 0, page: 1 };
+export const EMPTY_SEARCH: SearchParams = { text: "", language: "", topic: "", minStars: 0, createdAfter: "", page: 1 };
 export const PER_PAGE = 30;
 export const MAX_PAGE = 34;
 

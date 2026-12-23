@@ -141,6 +141,13 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - README longo aparece recolhido, com "Mostrar mais".
 - Projetos similares são os mais populares com o mesmo tópico e linguagem, a partir de 100 estrelas.
 
+### Listas do Início
+
+- **Populares do GitHub**: criados no último ano, com pelo menos 1.000 estrelas.
+- **Com mais estrelas**: recorde de todos os tempos.
+- **Em alta**: criados nos últimos 30 dias, com pelo menos 100 estrelas. O GitHub não oferece API para a página Trending, então projeto antigo que voltou a crescer não aparece.
+- Todas ordenam por estrelas e mostram 12 projetos. Cada lista só é buscada quando aberta.
+
 ### Perfil
 
 - Aparece só com a conta do GitHub conectada e só para o próprio usuário. O perfil público é da fase 2.

@@ -401,6 +401,10 @@ img.setting-icon { object-fit: cover; }
 .about li { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .about .link { min-width: 0; color: var(--brand-light); }
 
+/* Listas do Início */
+.home-lists { width: fit-content; margin-bottom: 26px; }
+.section-title .meta { margin-top: 4px; }
+
 /* Notícias */
 .news, .news > section:not(.edition) { display: grid; align-content: start; }
 .news { gap: 32px; }

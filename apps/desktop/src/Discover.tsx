@@ -109,7 +109,7 @@ export default function Discover({ t, locale, hidden, onOpen, request }: Props) 
 
       <main ref={scroller} aria-busy={loading}>
         <p className="status" role="status">
-          {loading ? t.loading : outcome && (unfiltered ? t.popular : `${number.format(outcome.total)} ${t.results}`)}
+          {loading ? t.loading : outcome && (unfiltered ? t.homeLists.mostStarred.title : `${number.format(outcome.total)} ${t.results}`)}
         </p>
         {!loading && outcome?.staleBecause && (
           <p className="notice" role="alert">

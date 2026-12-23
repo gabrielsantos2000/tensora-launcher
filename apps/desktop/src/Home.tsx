@@ -1,8 +1,20 @@
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Flame, Search, Star, TrendingUp } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { EMPTY_SEARCH, searchRepos, toAppError, type AppError, type Repo } from "./api";
+import { EMPTY_SEARCH, searchRepos, toAppError, type AppError, type Repo, type SearchParams } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import RepoCard from "./RepoCard";
+
+const SHOWN = 12;
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+/** O GitHub não informa o que está em alta, então usamos as estrelas de projetos recentes. */
+const LISTS = {
+  popular: { Icon: Flame, params: () => ({ minStars: 1000, createdAfter: daysAgo(365) }) },
+  mostStarred: { Icon: Star, params: () => ({}) },
+  trending: { Icon: TrendingUp, params: () => ({ minStars: 100, createdAfter: daysAgo(30) }) },
+} satisfies Record<string, { Icon: typeof Flame; params: () => Partial<SearchParams> }>;
+type List = keyof typeof LISTS;
 
 interface Props {
   t: Messages;
@@ -14,14 +26,23 @@ interface Props {
 
 export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
   const [text, setText] = useState("");
-  const [repos, setRepos] = useState<Repo[] | null>(null);
-  const [error, setError] = useState<AppError | null>(null);
+  const [list, setList] = useState<List>("popular");
+  const [found, setFound] = useState<Partial<Record<List, Repo[]>>>({});
+  const [errors, setErrors] = useState<Partial<Record<List, AppError>>>({});
+  const repos = found[list];
+  const error = errors[list];
 
   function load() {
-    setError(null);
-    searchRepos(EMPTY_SEARCH).then((r) => setRepos(r.repos.slice(0, 6)), (e) => setError(toAppError(e)));
+    setErrors((all) => ({ ...all, [list]: undefined }));
+    searchRepos({ ...EMPTY_SEARCH, ...LISTS[list].params() }).then(
+      (r) => setFound((all) => ({ ...all, [list]: r.repos.slice(0, SHOWN) })),
+      (e) => setErrors((all) => ({ ...all, [list]: toAppError(e) })),
+    );
   }
-  useEffect(load, []);
+  // Cada lista só é buscada quando aberta, para poupar o limite do GitHub.
+  useEffect(() => {
+    if (!repos) load();
+  }, [list]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -45,8 +66,21 @@ export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
           </form>
         </section>
 
+        <div className="segments home-lists" role="group" aria-label={t.projects}>
+          {(Object.keys(LISTS) as List[]).map((id) => {
+            const { Icon } = LISTS[id];
+            return (
+              <button key={id} type="button" aria-pressed={list === id} onClick={() => setList(id)}>
+                <Icon aria-hidden /> {t.homeLists[id].title}
+              </button>
+            );
+          })}
+        </div>
         <div className="section-title">
-          <h2>{t.popular}</h2>
+          <div>
+            <h2>{t.homeLists[list].title}</h2>
+            <p className="meta">{t.homeLists[list].hint}</p>
+          </div>
           <button type="button" className="quiet" onClick={() => onSearch("")}>{t.seeCatalog} <ArrowRight aria-hidden /></button>
         </div>
         {error && (
@@ -58,7 +92,7 @@ export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
         <ul className="repos" aria-busy={!repos && !error}>
           {repos?.map((repo) => (
             <li key={repo.id}><RepoCard repo={repo} t={t} locale={locale} onOpen={() => onOpen(repo)} /></li>
-          )) ?? (!error && Array.from({ length: 6 }, (_, i) => <li key={i} className="skeleton" />))}
+          )) ?? (!error && Array.from({ length: SHOWN }, (_, i) => <li key={i} className="skeleton" />))}
         </ul>
       </main>
     </div>

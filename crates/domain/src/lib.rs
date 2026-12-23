@@ -17,6 +17,8 @@ pub struct SearchParams {
     pub language: String,
     pub topic: String,
     pub min_stars: u32,
+    /// Data AAAA-MM-DD; vazia não filtra.
+    pub created_after: String,
     pub page: u32,
 }
 
@@ -41,6 +43,10 @@ impl SearchParams {
         }
         if self.min_stars > 0 {
             parts.push(format!("stars:>={}", self.min_stars));
+        }
+        let is_date = |c: char| c.is_ascii_digit() || c == '-';
+        if !self.created_after.is_empty() && self.created_after.chars().all(is_date) {
+            parts.push(format!("created:>={}", self.created_after));
         }
         // O GitHub recusa busca vazia; sem filtros, mostramos os populares.
         if parts.is_empty() {
@@ -217,11 +223,12 @@ mod tests {
             language: "Jupyter Notebook".into(),
             topic: "ai".into(),
             min_stars: 100,
+            created_after: "2026-01-31".into(),
             page: 1,
         };
         assert_eq!(
             params.query(),
-            r#"game engine language:"Jupyter Notebook" topic:"ai" stars:>=100"#
+            r#"game engine language:"Jupyter Notebook" topic:"ai" stars:>=100 created:>=2026-01-31"#
         );
         assert!(!params.sort_by_stars());
     }
@@ -240,6 +247,16 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(params.query(), r#"language:"rust user:x""#);
+    }
+
+    #[test]
+    fn data_invalida_nao_entra_na_busca() {
+        let params = SearchParams {
+            min_stars: 10,
+            created_after: "2026 user:x".into(),
+            ..Default::default()
+        };
+        assert_eq!(params.query(), "stars:>=10");
     }
 
     #[test]
