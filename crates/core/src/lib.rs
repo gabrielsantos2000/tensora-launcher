@@ -18,11 +18,13 @@ pub use library::{CloneRequest, EditorChoice, LibraryItem};
 pub use plugins::{InstalledPluginView, PluginState};
 pub use progress::{ProgressView, Reward};
 use serde::{Serialize, de::DeserializeOwned};
-use tensora_domain::{ExtensionHint, SearchParams, SearchResults, split_full_name};
+use tensora_domain::{ExtensionHint, RepoDetails, SearchParams, SearchResults, split_full_name};
 use tensora_github::{ApiError, Fetched, GithubClient};
 use tensora_storage::{CacheEntry, Storage};
 
 const FRESH_SECONDS: i64 = 10 * 60;
+/// A página do repositório gasta 5 das 60 chamadas por hora do GitHub, e muda pouco.
+const PAGE_FRESH_SECONDS: i64 = 6 * 60 * 60;
 const KEEP_SECONDS: i64 = 30 * 24 * 60 * 60;
 
 pub trait RepoApi: Send + Sync {
@@ -43,9 +45,18 @@ pub trait RepoApi: Send + Sync {
         full_name: &str,
         etag: Option<&str>,
     ) -> impl Future<Output = Result<Fetched<Option<ExtensionHint>>, ApiError>> + Send;
+
+    fn details(
+        &self,
+        full_name: &str,
+    ) -> impl Future<Output = Result<Fetched<RepoDetails>, ApiError>> + Send;
 }
 
 impl RepoApi for GithubClient {
+    async fn details(&self, full_name: &str) -> Result<Fetched<RepoDetails>, ApiError> {
+        GithubClient::details(self, full_name).await
+    }
+
     async fn search(
         &self,
         params: &SearchParams,
@@ -115,6 +126,7 @@ impl<A> Launcher<A> {
     async fn cached<T, F>(
         &self,
         key: &str,
+        fresh: i64,
         now: i64,
         fetch: impl FnOnce(Option<String>) -> F,
     ) -> Result<Cached<T>, AppError>
@@ -133,7 +145,7 @@ impl<A> Launcher<A> {
                 let value: T = serde_json::from_str(&entry.body).ok()?;
                 Some((entry, value))
             });
-        let is_fresh = |entry: &CacheEntry| (0..FRESH_SECONDS).contains(&(now - entry.fetched_at));
+        let is_fresh = |entry: &CacheEntry| (0..fresh).contains(&(now - entry.fetched_at));
         let cached = match cached {
             Some((entry, value)) if is_fresh(&entry) => {
                 return Ok(Cached {
@@ -190,7 +202,7 @@ impl<A: RepoApi> Launcher<A> {
             params.query()
         );
         let cached = self
-            .cached(&key, now, |etag| async move {
+            .cached(&key, FRESH_SECONDS, now, |etag| async move {
                 self.api.search(params, etag.as_deref()).await
             })
             .await?;
@@ -207,7 +219,7 @@ impl<A: RepoApi> Launcher<A> {
             .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
         let key = format!("readme:{full_name}");
         let cached = self
-            .cached(&key, now, |etag| async move {
+            .cached(&key, PAGE_FRESH_SECONDS, now, |etag| async move {
                 self.api.readme(full_name, etag.as_deref()).await
             })
             .await?;
@@ -216,6 +228,18 @@ impl<A: RepoApi> Launcher<A> {
 }
 
 impl<A: RepoApi> Launcher<A> {
+    pub async fn details(&self, full_name: &str, now: i64) -> Result<RepoDetails, AppError> {
+        split_full_name(full_name)
+            .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
+        let key = format!("details:{full_name}");
+        let cached = self
+            .cached(&key, PAGE_FRESH_SECONDS, now, |_| {
+                self.api.details(full_name)
+            })
+            .await?;
+        Ok(cached.value)
+    }
+
     /// `None` quando não dá para saber sem baixar o repositório.
     pub async fn extension_hint(
         &self,
@@ -226,7 +250,7 @@ impl<A: RepoApi> Launcher<A> {
             .ok_or_else(|| AppError::unexpected("nome de repositório inválido"))?;
         let key = format!("extensions:{full_name}");
         let cached = self
-            .cached(&key, now, |etag| async move {
+            .cached(&key, PAGE_FRESH_SECONDS, now, |etag| async move {
                 self.api.extension_hint(full_name, etag.as_deref()).await
             })
             .await?;
@@ -249,6 +273,10 @@ mod tests {
     }
 
     impl RepoApi for FakeApi {
+        async fn details(&self, _: &str) -> Result<Fetched<RepoDetails>, ApiError> {
+            unreachable!()
+        }
+
         async fn search(
             &self,
             _: &SearchParams,

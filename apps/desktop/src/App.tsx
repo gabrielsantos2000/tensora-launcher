@@ -1,7 +1,7 @@
-import { BookMarked, Bot, House, Languages, LayoutGrid, LoaderCircle, Trophy } from "lucide-react";
+import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Settings as Gear, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Repo } from "./api";
+import type { Repo, SearchParams } from "./api";
 import mark from "./brand/mark.svg";
 import wordmark from "./brand/wordmark.svg";
 import Achievements from "./Achievements";
@@ -14,15 +14,16 @@ import Library from "./Library";
 import { useProgress } from "./progress";
 import ProjectPage from "./ProjectPage";
 import Rewards from "./Rewards";
+import Settings from "./Settings";
 import { useClones } from "./useClones";
 
-type Tab = "home" | "catalog" | "library" | "agents" | "achievements";
+type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "settings";
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [tab, setTab] = useState<Tab>("home");
   const [repo, setRepo] = useState<Repo | null>(null);
-  const [homeSearch, setHomeSearch] = useState<{ text: string } | null>(null);
+  const [request, setRequest] = useState<Partial<SearchParams> | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const { clones, start, cancel } = useClones();
   const { progress, rewards, dismiss } = useProgress();
@@ -38,6 +39,11 @@ export default function App() {
     setRepo(null);
   }
 
+  function search(params: Partial<SearchParams>) {
+    setRequest({ ...params });
+    go("catalog");
+  }
+
   function openLink(url: string) {
     setOpenFailed(false);
     openUrl(url).catch(() => setOpenFailed(true));
@@ -50,6 +56,7 @@ export default function App() {
     { id: "library", label: t.library, Icon: BookMarked },
     { id: "agents", label: t.agents, Icon: Bot },
     { id: "achievements", label: t.achievements, Icon: Trophy },
+    { id: "settings", label: t.settings, Icon: Gear },
   ] as const;
 
   return (
@@ -83,11 +90,6 @@ export default function App() {
               </span>
             </button>
           )}
-          <button type="button" className="language" lang={locale === "en" ? "pt-BR" : "en"}
-            title={locale === "en" ? "Português" : "English"}
-            onClick={() => setLocale(locale === "en" ? "pt-BR" : "en")}>
-            <Languages aria-hidden /> <span>{locale === "en" ? "Português" : "English"}</span>
-          </button>
         </div>
       </aside>
 
@@ -95,15 +97,16 @@ export default function App() {
         {openFailed && <p className="notice toast" role="alert">{t.openFailed}</p>}
         {/* Início e Catálogo continuam montados para preservar a busca e a rolagem ao voltar. */}
         <Home t={t} locale={locale} hidden={tab !== "home" || repo !== null} onOpen={setRepo}
-          onSearch={(text) => { if (text) setHomeSearch({ text }); go("catalog"); }} />
-        <Discover t={t} locale={locale} hidden={tab !== "catalog" || repo !== null} onOpen={setRepo} request={homeSearch} />
+          onSearch={(text) => (text ? search({ text }) : go("catalog"))} />
+        <Discover t={t} locale={locale} hidden={tab !== "catalog" || repo !== null} onOpen={setRepo} request={request} />
         {repo && (
           <ProjectPage key={repo.id} repo={repo} clone={clones[repo.fullName]} t={t} locale={locale}
             onBack={() => setRepo(null)} onLink={openLink} onClone={(parent) => void start(repo, parent)}
-            onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} onAgents={() => go("agents")} />
+            onCancel={() => cancel(repo.fullName)} onLibrary={() => go("library")} onAgents={() => go("agents")} onOpen={setRepo} onSearch={search} />
         )}
         {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
         {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
+        {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale} />}
         {tab === "library" && !repo && <Library t={t} locale={locale} />}
       </div>
       <Rewards rewards={rewards} t={t} onDismiss={dismiss} />

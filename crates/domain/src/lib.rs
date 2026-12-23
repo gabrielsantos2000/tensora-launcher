@@ -68,6 +68,46 @@ pub struct Repo {
     pub stars: u64,
     pub pushed_at: Option<String>,
     pub topics: Vec<String>,
+    pub forks: u64,
+    /// Issues e pull requests: o GitHub soma os dois.
+    pub open_issues: u64,
+    pub homepage: Option<String>,
+    pub created_at: Option<String>,
+    pub size_kb: u64,
+    pub archived: bool,
+}
+
+/// Dados extras da página do repositório. O que o GitHub não informa fica vazio.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoDetails {
+    /// Da mais usada para a menos usada.
+    pub languages: Vec<LanguageUse>,
+    pub contributors: Vec<Contributor>,
+    pub release: Option<Release>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LanguageUse {
+    pub name: String,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Contributor {
+    pub login: String,
+    pub avatar_url: String,
+    pub url: String,
+    pub contributions: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Release {
+    pub tag: String,
+    pub url: String,
+    pub published_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

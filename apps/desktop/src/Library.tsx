@@ -1,41 +1,26 @@
 import { Bot, CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  checkUpdate, chooseEditor, forgetProject, getEditors, getLibrary, getProjectSize, openFolder,
+  checkUpdate, forgetProject, getLibrary, getProjectSize, openFolder,
   openInEditor, toAppError, trashProject, updateProject,
-  type AppError, type EditorChoice, type LibraryItem, type UpdateStatus,
+  type AppError, type LibraryItem, type UpdateStatus,
 } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import { formatSize } from "./ProjectPage";
-import { AGENT_NAMES, getAgents, openInAgent, type AgentId } from "./skills";
+import { AGENT_NAMES, openInAgent, type AgentId } from "./skills";
+import { AgentSelect, EditorSelect } from "./ToolSelects";
+import { useTools } from "./useTools";
 
 export default function Library({ t, locale }: { t: Messages; locale: Locale }) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
-  const [editors, setEditors] = useState<EditorChoice>({ installed: [], selected: null });
-  const [agents, setAgents] = useState<AgentId[]>([]);
-  const [chosenAgent, setChosenAgent] = useState(localStorage.getItem("agent"));
-  const agent = agents.find((a) => a === chosenAgent) ?? agents[0] ?? null;
   const [error, setError] = useState<AppError | null>(null);
   const [removing, setRemoving] = useState<LibraryItem | null>(null);
 
   const fail = (e: unknown) => setError(toAppError(e));
+  const tools = useTools(fail);
   const reload = () => getLibrary().then(setItems, fail);
 
-  useEffect(() => {
-    void reload();
-    getEditors().then(setEditors, fail);
-    getAgents().then((list) => setAgents(list.filter((a) => a.command).map((a) => a.agent)), fail);
-  }, []);
-
-  async function pickEditor(id: string) {
-    setError(null);
-    try {
-      await chooseEditor(id);
-      setEditors({ ...editors, selected: id });
-    } catch (e) {
-      fail(e);
-    }
-  }
+  useEffect(() => { void reload(); }, []);
 
   return (
     <div className="view">
@@ -45,22 +30,8 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
           <p className="hint">{t.libraryHint}</p>
         </div>
         <div className="tools">
-        <label className="editor">
-          {t.agent}
-          <select disabled={!agent} value={agent ?? ""}
-            onChange={(e) => { localStorage.setItem("agent", e.target.value); setChosenAgent(e.target.value); }}>
-            {!agent && <option value="">{t.noAgent}</option>}
-            {agents.map((a) => <option key={a} value={a}>{AGENT_NAMES[a]}</option>)}
-          </select>
-        </label>
-        <label className="editor">
-          {t.editor}
-          <select disabled={!editors.installed.length} value={editors.selected ?? ""}
-            onChange={(e) => void pickEditor(e.target.value)}>
-            {!editors.installed.length && <option value="">{t.noEditor}</option>}
-            {editors.installed.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-          </select>
-        </label>
+          <label className="editor">{t.agent} <AgentSelect tools={tools} t={t} /></label>
+          <label className="editor">{t.editor} <EditorSelect tools={tools} t={t} /></label>
         </div>
       </header>
       <main>
@@ -69,7 +40,7 @@ export default function Library({ t, locale }: { t: Messages; locale: Locale }) 
         <ul className="library">
           {items?.map((item) => (
             <li key={item.id}>
-              <Row item={item} t={t} locale={locale} hasEditor={editors.selected !== null} agent={agent}
+              <Row item={item} t={t} locale={locale} hasEditor={tools.editors.selected !== null} agent={tools.agent}
                 onUsed={reload} onRemove={() => setRemoving(item)} />
             </li>
           ))}
@@ -121,9 +92,12 @@ function Row({ item, t, locale, hasEditor, agent, onUsed, onRemove }: {
 
   return (
     <article className="card">
-      <div className="name">
-        <h2>{item.fullName}</h2>
-        <span title={item.path}>{item.path}</span>
+      <div className="head">
+        <img src={`https://github.com/${item.fullName.split("/")[0]}.png?size=96`} alt="" width={48} height={48} loading="lazy" />
+        <div className="name">
+          <h2>{item.fullName}</h2>
+          <span title={item.path}>{item.path}</span>
+        </div>
       </div>
       {item.exists ? <p className="meta">{facts.filter(Boolean).join(" · ")}</p>
         : <p className="problem"><CircleAlert aria-hidden /> {t.missing}</p>}

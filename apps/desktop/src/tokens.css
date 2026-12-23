@@ -1,22 +1,30 @@
-/* Tema "Void". Os componentes usam só estes nomes, nunca cores diretas. */
+/* Tema "Mono". Os componentes usam só estes nomes, nunca cores diretas. */
 :root {
   color-scheme: dark;
 
-  --brand-primary: #6f5b86;
-  --brand-hover: #76638d;
-  --brand-soft: #2f2638;
-  --brand-light: #b8a5cc;
-  --on-brand: #ffffff;
+  /* Preto e branco primeiro: a ação principal é branca. */
+  --action: #fafafa;
+  --action-hover: #d9d9de;
+  --on-action: #09090b;
 
-  --bg-primary: #09090d;
-  --bg-sidebar: #111017;
-  --bg-surface: #191620;
-  --bg-elevated: #211d2a;
-  --border-default: #393342;
+  /* Roxo é a cor secundária: seleção, progresso, foco e links. */
+  --brand-primary: #8463c4;
+  --brand-soft: #221a33;
+  --brand-light: #bda2ee;
 
-  --text-primary: #f4f1f8;
-  --text-secondary: #b7b0c2;
-  --text-muted: #898292;
+  --bg-primary: #050505;
+  --bg-panel: #0c0c0d;
+  --bg-surface: #141416;
+  --bg-elevated: #1e1e21;
+  --border-default: #2a2a2e;
+
+  --text-primary: #fafafa;
+  --text-secondary: #b0b0b8;
+  --text-muted: #8c8c95;
+
+  --radius-small: 8px;
+  --radius: 12px;
+  --radius-large: 18px;
 
   --success: #45b987;
   --error: #e56b75;

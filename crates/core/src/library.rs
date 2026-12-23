@@ -139,9 +139,10 @@ impl<A> Launcher<A> {
             .to_owned();
 
         let active = self.active.start(&request.full_name)?;
-        self.storage
-            .setting_put(PARENT_KEY, &request.parent)
-            .await?;
+        // A primeira pasta escolhida vira a pasta base; depois, só os Ajustes mudam isso.
+        if self.clone_parent().await?.is_none() {
+            self.set_clone_parent(&request.parent).await?;
+        }
         // `active` vai junto: a clonagem só sai da lista quando a thread termina.
         blocking(move || {
             Ok(tensora_git::clone(
@@ -230,6 +231,14 @@ impl<A> Launcher<A> {
         Ok(parent.filter(|p| Path::new(p).is_dir()))
     }
 
+    pub async fn set_clone_parent(&self, parent: &str) -> Result<(), AppError> {
+        let path = Path::new(parent);
+        if !path.is_absolute() || !path.is_dir() {
+            return Err(AppError::ParentMissing);
+        }
+        Ok(self.storage.setting_put(PARENT_KEY, parent).await?)
+    }
+
     pub async fn editors(&self) -> Result<EditorChoice, AppError> {
         let saved = self.storage.setting(EDITOR_KEY).await?;
         let installed = editors::installed();
@@ -294,6 +303,25 @@ mod tests {
         // A clonagem saiu da lista, então dá para tentar de novo.
         assert!(app.active.start("a/b").is_ok());
         assert!(app.clone_parent().await.unwrap().is_some());
+    }
+
+    #[tokio::test]
+    async fn clonar_em_outra_pasta_nao_muda_a_pasta_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = launcher_in(dir.path()).await;
+        let base = dir.path().join("base");
+        fs::create_dir(&base).unwrap();
+        let base = base.to_str().unwrap();
+        app.set_clone_parent(base).await.unwrap();
+        let bad_url = dir.path().join("nada").to_str().unwrap().to_owned();
+        let _ = app
+            .clone_from(bad_url, request("a/b", dir.path()), 1, |_| {})
+            .await;
+        assert_eq!(app.clone_parent().await.unwrap().as_deref(), Some(base));
+        assert_eq!(
+            app.set_clone_parent("relativa").await,
+            Err(AppError::ParentMissing)
+        );
     }
 
     #[tokio::test]

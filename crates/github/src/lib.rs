@@ -1,10 +1,15 @@
 //! Cliente da API pública do GitHub.
 
-use std::time::Duration;
+use std::{collections::BTreeMap, time::Duration};
 
 use reqwest::{StatusCode, header};
-use serde::Deserialize;
-use tensora_domain::{ExtensionHint, PER_PAGE, Repo, SearchParams, SearchResults};
+use serde::{Deserialize, de::DeserializeOwned};
+use tensora_domain::{
+    Contributor, ExtensionHint, LanguageUse, PER_PAGE, Release, Repo, RepoDetails, SearchParams,
+    SearchResults,
+};
+
+const CONTRIBUTORS: usize = 8;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -103,6 +108,38 @@ impl GithubClient {
         })
     }
 
+    /// Linguagens, contribuidores e última versão: três chamadas ao mesmo tempo.
+    pub async fn details(&self, full_name: &str) -> Result<Fetched<RepoDetails>, ApiError> {
+        let (languages, contributors, release) = tokio::join!(
+            self.part(full_name, "languages"),
+            self.part(full_name, "contributors"),
+            self.part(full_name, "releases/latest"),
+        );
+        Ok(Fetched::Modified {
+            value: details(languages?, contributors?, release?),
+            etag: None,
+        })
+    }
+
+    /// `None` quando não existe ou o GitHub se recusa a calcular (repositórios enormes).
+    async fn part<T: DeserializeOwned>(
+        &self,
+        full_name: &str,
+        part: &str,
+    ) -> Result<Option<T>, ApiError> {
+        let request = self
+            .http
+            .get(format!("https://api.github.com/repos/{full_name}/{part}"))
+            .header(header::ACCEPT, "application/vnd.github+json");
+        match send(request, None).await {
+            Ok(Some((response, _))) if response.status() == StatusCode::OK => {
+                Ok(response.json().await.ok())
+            }
+            Ok(_) | Err(ApiError::Unexpected(_)) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
     /// README já convertido em HTML pelo GitHub, ou `None` se não houver.
     pub async fn readme(
         &self,
@@ -128,6 +165,61 @@ impl GithubClient {
             etag,
         })
     }
+}
+
+fn details(
+    languages: Option<BTreeMap<String, u64>>,
+    contributors: Option<Vec<ApiContributor>>,
+    release: Option<ApiRelease>,
+) -> RepoDetails {
+    let mut languages: Vec<_> = languages
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(name, bytes)| LanguageUse { name, bytes })
+        .collect();
+    languages.sort_by_key(|l| std::cmp::Reverse(l.bytes));
+    RepoDetails {
+        languages,
+        contributors: contributors
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|c| c.kind != "Bot")
+            .take(CONTRIBUTORS)
+            .map(|c| Contributor {
+                login: c.login,
+                avatar_url: c.avatar_url,
+                url: c.html_url,
+                contributions: c.contributions,
+            })
+            .collect(),
+        release: release.map(|r| Release {
+            tag: r.tag_name,
+            url: r.html_url,
+            published_at: r.published_at,
+        }),
+    }
+}
+
+/// O site é texto livre do dono do repositório.
+fn web_url(url: Option<String>) -> Option<String> {
+    url.filter(|u| u.starts_with("https://") || u.starts_with("http://"))
+}
+
+#[derive(Deserialize)]
+struct ApiContributor {
+    login: String,
+    avatar_url: String,
+    html_url: String,
+    contributions: u64,
+    #[serde(rename = "type")]
+    kind: String,
+}
+
+#[derive(Deserialize)]
+struct ApiRelease {
+    tag_name: String,
+    html_url: String,
+    published_at: Option<String>,
 }
 
 /// `None` quando o repositório é grande demais para o GitHub listar por inteiro.
@@ -211,6 +303,16 @@ struct ApiRepo {
     pushed_at: Option<String>,
     #[serde(default)]
     topics: Vec<String>,
+    #[serde(default)]
+    forks_count: u64,
+    #[serde(default)]
+    open_issues_count: u64,
+    homepage: Option<String>,
+    created_at: Option<String>,
+    #[serde(default)]
+    size: u64,
+    #[serde(default)]
+    archived: bool,
 }
 
 #[derive(Deserialize)]
@@ -248,6 +350,12 @@ impl From<ApiRepo> for Repo {
             stars: api.stargazers_count,
             pushed_at: api.pushed_at,
             topics: api.topics,
+            forks: api.forks_count,
+            open_issues: api.open_issues_count,
+            homepage: web_url(api.homepage),
+            created_at: api.created_at,
+            size_kb: api.size,
+            archived: api.archived,
         }
     }
 }
@@ -268,6 +376,22 @@ mod tests {
         assert_eq!(results.total, 1);
         assert_eq!(results.repos[0].license, None);
         assert!(results.repos[0].topics.is_empty());
+    }
+
+    #[test]
+    fn detalhes_ordenam_linguagens_e_ignoram_robos() {
+        let languages = serde_json::from_str(r#"{"C":1,"Rust":9}"#).unwrap();
+        let person = |login: &str, kind: &str| {
+            format!(
+                r#"{{"login":"{login}","avatar_url":"","html_url":"","contributions":1,"type":"{kind}"}}"#
+            )
+        };
+        let people = format!("[{},{}]", person("robo", "Bot"), person("ana", "User"));
+        let details = details(languages, serde_json::from_str(&people).unwrap(), None);
+        assert_eq!(details.languages[0].name, "Rust");
+        assert_eq!(details.contributors.len(), 1);
+        assert_eq!(details.contributors[0].login, "ana");
+        assert_eq!(web_url(Some("javascript:alert(1)".into())), None);
     }
 
     #[test]

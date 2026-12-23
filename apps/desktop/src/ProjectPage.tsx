@@ -1,10 +1,19 @@
-import { ArrowLeft, CircleAlert, CircleCheck, Download, ExternalLink, FolderOpen, Star } from "lucide-react";
+import {
+  ArrowLeft, Bot, CircleAlert, CircleCheck, Code, Download, ExternalLink, FolderOpen, Globe, Star,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { getCloneParent, getReadme, pickFolder, toAppError, type AppError, type CloneProgress, type Repo } from "./api";
+import {
+  getCloneParent, getLibrary, getReadme, openInEditor, pickFolder, toAppError,
+  type AppError, type CloneProgress, type LibraryItem, type Repo, type SearchParams,
+} from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import Readme from "./Readme";
+import RepoAside from "./RepoAside";
+import Similar from "./Similar";
+import { AGENT_NAMES, openInAgent } from "./skills";
 import SkillsPanel from "./SkillsPanel";
 import type { CloneState } from "./useClones";
+import { useTools } from "./useTools";
 
 interface Props {
   repo: Repo;
@@ -17,14 +26,20 @@ interface Props {
   onCancel: () => void;
   onLibrary: () => void;
   onAgents: () => void;
+  onOpen: (repo: Repo) => void;
+  onSearch: (params: Partial<SearchParams>) => void;
 }
 
-export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, onClone, onCancel, onLibrary, onAgents }: Props) {
+export default function ProjectPage(props: Props) {
+  const { repo, clone, t, locale, onBack, onLink, onClone, onCancel, onLibrary, onAgents, onOpen, onSearch } = props;
   const [readme, setReadme] = useState<string | null | undefined>();
   const [readmeError, setReadmeError] = useState<AppError | null>(null);
   const [parent, setParent] = useState<string | null>(null);
-  const [folderError, setFolderError] = useState<AppError | null>(null);
+  const [cloned, setCloned] = useState<LibraryItem | null>(null);
+  const [actionError, setActionError] = useState<AppError | null>(null);
   const [owner, name] = repo.fullName.split("/");
+  const fail = (e: unknown) => setActionError(toAppError(e));
+  const tools = useTools(fail);
 
   useEffect(() => {
     let current = true;
@@ -36,76 +51,125 @@ export default function ProjectPage({ repo, clone, t, locale, onBack, onLink, on
     return () => { current = false; };
   }, [repo.fullName]);
 
+  useEffect(() => {
+    let current = true;
+    getLibrary().then(
+      (all) => current && setCloned(all.find((p) => p.exists && p.fullName === repo.fullName) ?? null), () => {},
+    );
+    return () => { current = false; };
+  }, [repo.fullName, clone?.status]);
+
   async function choose() {
-    setFolderError(null);
+    setActionError(null);
     try {
       const folder = await pickFolder(parent);
       if (folder) setParent(folder);
     } catch (e) {
-      setFolderError(toAppError(e));
+      fail(e);
     }
+  }
+
+  function open(action: () => Promise<void>) {
+    setActionError(null);
+    action().catch(fail);
   }
 
   const separator = parent?.includes("\\") ? "\\" : "/";
   const target = parent && `${parent.replace(/[\\/]+$/, "")}${separator}${name}`;
-  const error = folderError ?? (clone?.status === "failed" ? clone.error : null);
-  const facts = [
-    repo.language,
-    repo.license ?? t.noLicense,
-    repo.pushedAt && `${t.updated} ${new Date(repo.pushedAt).toLocaleDateString(locale)}`,
-  ];
+  const error = actionError ?? (clone?.status === "failed" ? clone.error : null);
+  const { agent, editors } = tools;
 
   return (
     <div className="view">
-      <main>
-        <div className="page">
-          <button type="button" className="quiet" onClick={onBack}><ArrowLeft aria-hidden /> {t.back}</button>
+      <main className="repo-page">
+        <section className="banner">
+          <img className="banner-art" src={repo.avatarUrl} alt="" />
+          <button type="button" className="glass" onClick={onBack}><ArrowLeft aria-hidden /> {t.back}</button>
           <div className="head title">
-            <img src={repo.avatarUrl} alt="" width={56} height={56} />
+            <img src={repo.avatarUrl} alt="" width={88} height={88} />
             <div className="name">
               <h1>{name}</h1>
-              <span>{owner}</span>
+              <p className="facts">
+                <span>{owner}</span>
+                <span title={t.stars}><Star aria-hidden /> {repo.stars.toLocaleString(locale)}</span>
+                {repo.language && <span>{repo.language}</span>}
+              </p>
             </div>
-            <button type="button" className="quiet" onClick={() => onLink(repo.url)}>{t.open} <ExternalLink aria-hidden /></button>
           </div>
-          <p>{repo.description ?? t.noDescription}</p>
-          <p className="meta facts">
-            <span title={t.stars}><Star aria-hidden /> {new Intl.NumberFormat(locale).format(repo.stars)}</span>
-            <span>{facts.filter(Boolean).join(" · ")}</span>
-          </p>
-
-          <section className="clone" aria-label={t.cloneTitle}>
-            <h2>{t.cloneTitle}</h2>
+          <div className="dock" role="group" aria-label={t.cloneTitle}>
             {clone?.status === "running" ? (
               <Progress clone={clone} t={t} locale={locale} onCancel={onCancel} />
             ) : (
               <>
-                <p className="path">{target ? <>{t.willCreate} <code>{target}</code></> : t.noFolder}</p>
+                <div className="dock-text">
+                  {cloned ? (
+                    <><strong className="success"><CircleCheck aria-hidden /> {t.inLibrary}</strong><code title={cloned.path}>{cloned.path}</code></>
+                  ) : target ? (
+                    <><strong>{t.willCreate}</strong><code title={target}>{target}</code></>
+                  ) : <strong>{t.noFolder}</strong>}
+                </div>
                 <div className="actions">
-                  <button type="button" className={parent ? "primary" : ""} disabled={!parent}
-                    onClick={() => parent && onClone(parent)}><Download aria-hidden /> {t.clone}</button>
-                  <button type="button" className={parent ? "" : "primary"} onClick={() => void choose()}>
-                    <FolderOpen aria-hidden /> {parent ? t.changeFolder : t.chooseFolder}
-                  </button>
+                  {repo.homepage && (
+                    <button type="button" title={repo.homepage} onClick={() => onLink(repo.homepage!)}><Globe aria-hidden /> {t.website}</button>
+                  )}
+                  <button type="button" onClick={() => onLink(repo.url)}><ExternalLink aria-hidden /> {t.open}</button>
+                  {cloned ? (
+                    <>
+                      {agent && (
+                        <button type="button" title={AGENT_NAMES[agent]} onClick={() => open(() => openInAgent(cloned.id, agent))}>
+                          <Bot aria-hidden /> {t.openAgent}
+                        </button>
+                      )}
+                      <button type="button" className="primary" disabled={!editors.selected}
+                        onClick={() => open(() => openInEditor(cloned.id))}><Code aria-hidden /> {t.openEditor}</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className={parent ? "" : "primary"} onClick={() => void choose()}>
+                        <FolderOpen aria-hidden /> {parent ? t.changeFolder : t.chooseFolder}
+                      </button>
+                      {parent && (
+                        <button type="button" className="primary" onClick={() => { setActionError(null); onClone(parent); }}>
+                          <Download aria-hidden /> {t.clone}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
               </>
             )}
-            <div role="status">
-              {clone?.status === "done" && (
-                <p className="success"><CircleCheck aria-hidden /> {t.cloned}{" "}
-                  <button type="button" className="link" onClick={onLibrary}>{t.seeLibrary}</button>
-                </p>
+          </div>
+        </section>
+
+        <div role="status" className="banner-status">
+          {clone?.status === "done" && (
+            <p className="success"><CircleCheck aria-hidden /> {t.cloned}{" "}
+              <button type="button" className="link" onClick={onLibrary}>{t.seeLibrary}</button>
+            </p>
+          )}
+          {error && <p className="problem"><CircleAlert aria-hidden /> {describe(error, t, locale)}</p>}
+        </div>
+
+        <div className="repo-grid">
+          <div className="repo-main">
+            <section className="card">
+              <p className="lead">{repo.description ?? t.noDescription}</p>
+              {repo.topics.length > 0 && (
+                <ul className="chips" aria-label={t.topics}>
+                  {repo.topics.map((topic) => (
+                    <li key={topic}><button type="button" onClick={() => onSearch({ topic })}>{topic}</button></li>
+                  ))}
+                </ul>
               )}
-              {error && <p className="problem"><CircleAlert aria-hidden /> {describe(error, t, locale)}</p>}
-            </div>
-          </section>
-
-          <SkillsPanel fullName={repo.fullName} t={t} locale={locale} onAgents={onAgents} />
-
-          {readmeError ? <p className="notice">{describe(readmeError, t, locale)}</p>
-            : readme === undefined ? <p className="status">{t.readmeLoading}</p>
-            : readme === null ? <p className="status">{t.readmeMissing}</p>
-            : <Readme html={readme} fullName={repo.fullName} onLink={onLink} />}
+            </section>
+            <SkillsPanel fullName={repo.fullName} t={t} locale={locale} onAgents={onAgents} />
+            {readmeError ? <p className="notice">{describe(readmeError, t, locale)}</p>
+              : readme === undefined ? <div className="skeleton tall" role="status" aria-label={t.readmeLoading} />
+              : readme === null ? <p className="card meta">{t.readmeMissing}</p>
+              : <Readme html={readme} fullName={repo.fullName} t={t} onLink={onLink} />}
+            <Similar repo={repo} t={t} locale={locale} onOpen={onOpen} />
+          </div>
+          <RepoAside repo={repo} t={t} locale={locale} onLink={onLink} />
         </div>
       </main>
     </div>
@@ -119,11 +183,11 @@ function Progress({ clone, t, locale, onCancel }: {
   const known = p.phase !== "connecting" && p.total > 0;
   return (
     <>
-      <progress aria-label={t.clone} value={known ? p.done / p.total : undefined} />
-      <div className="actions">
-        <button type="button" disabled={clone.cancelling} onClick={onCancel}>{t.cancel}</button>
-        <span className="meta">{clone.cancelling ? t.cancelling : progressLabel(p, t, locale)}</span>
+      <div className="dock-text">
+        <strong>{clone.cancelling ? t.cancelling : progressLabel(p, t, locale)}</strong>
+        <progress aria-label={t.clone} value={known ? p.done / p.total : undefined} />
       </div>
+      <button type="button" disabled={clone.cancelling} onClick={onCancel}>{t.cancel}</button>
     </>
   );
 }

@@ -4440,6 +4440,7 @@ dependencies = [
  "serde_json",
  "tensora-domain",
  "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

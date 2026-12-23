@@ -18,8 +18,8 @@ interface Props {
   locale: Locale;
   hidden: boolean;
   onOpen: (repo: Repo) => void;
-  /** Busca pedida pela tela inicial. Um objeto novo dispara uma busca nova. */
-  request: { text: string } | null;
+  /** Busca pedida por outra tela. Um objeto novo dispara uma busca nova. */
+  request: Partial<SearchParams> | null;
 }
 
 export default function Discover({ t, locale, hidden, onOpen, request }: Props) {
@@ -51,7 +51,7 @@ export default function Discover({ t, locale, hidden, onOpen, request }: Props) 
 
   useEffect(() => {
     if (!request) return;
-    const params = { ...EMPTY_SEARCH, text: request.text };
+    const params = { ...EMPTY_SEARCH, ...request };
     setForm(params);
     void run(params);
   }, [request]);

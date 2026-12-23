@@ -1,9 +1,24 @@
 import DOMPurify from "dompurify";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from "react";
+import type { Messages } from "./i18n";
+
+/** Altura do README recolhido. A mesma do CSS. */
+const COLLAPSED = 420;
 
 /** O README é conteúdo de terceiros: sanitizamos e nenhum link navega dentro do app. */
-export default function Readme({ html, fullName, onLink }: { html: string; fullName: string; onLink: (url: string) => void }) {
+export default function Readme({ html, fullName, t, onLink }: { html: string; fullName: string; t: Messages; onLink: (url: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+
+  // As imagens chegam depois e mudam a altura.
+  useEffect(() => {
+    const watcher = new ResizeObserver(() => setLong(box.current!.scrollHeight > COLLAPSED + 80));
+    watcher.observe(box.current!);
+    return () => watcher.disconnect();
+  }, []);
 
   useEffect(() => {
     const content = DOMPurify.sanitize(html, {
@@ -38,11 +53,35 @@ export default function Readme({ html, fullName, onLink }: { html: string; fullN
     if (!href) return;
     if (href.startsWith("#")) {
       const id = `user-content-${decodeURIComponent(href.slice(1))}`;
-      box.current?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView();
+      setOpen(true);
+      requestAnimationFrame(() => box.current?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView());
     } else if (event.button === 0) onLink(href);
   }
 
-  return <div ref={box} className="readme" onClick={click} onAuxClick={click} />;
+  /** Quem navega pelo teclado não pode cair em um link escondido. */
+  function focus(event: FocusEvent) {
+    const top = box.current!.getBoundingClientRect().top;
+    if (event.target.getBoundingClientRect().bottom - top > COLLAPSED) setOpen(true);
+  }
+
+  function toggle() {
+    if (open) section.current?.scrollIntoView({ block: "start" });
+    setOpen(!open);
+  }
+
+  return (
+    <section ref={section} className="card readme-card">
+      <h2>README</h2>
+      <div className={long && !open ? "clip" : undefined} onFocus={focus}>
+        <div ref={box} className="readme" onClick={click} onAuxClick={click} />
+      </div>
+      {long && (
+        <button type="button" className="more" aria-expanded={open} onClick={toggle}>
+          {open ? <><ChevronUp aria-hidden /> {t.showLess}</> : <><ChevronDown aria-hidden /> {t.showMore}</>}
+        </button>
+      )}
+    </section>
+  );
 }
 
 function resolve(value: string | null, base: string): string | null {

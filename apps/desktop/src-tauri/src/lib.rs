@@ -11,7 +11,7 @@ use tensora_core::{
     AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView, Launcher, LibraryItem,
     Paths, PlanView, ProgressView, Reward, SearchOutcome, SkillSource,
 };
-use tensora_domain::{CloneProgress, ExtensionHint, SearchParams, UpdateStatus};
+use tensora_domain::{CloneProgress, ExtensionHint, RepoDetails, SearchParams, UpdateStatus};
 use tensora_github::GithubClient;
 use tensora_storage::Storage;
 
@@ -62,6 +62,16 @@ async fn get_readme(app: State<'_, App>, full_name: String) -> Reply<Option<Stri
 #[tauri::command]
 async fn get_clone_parent(app: State<'_, App>) -> Reply<Option<String>> {
     app.clone_parent().await
+}
+
+#[tauri::command]
+async fn set_clone_parent(app: State<'_, App>, parent: String) -> Reply<()> {
+    app.set_clone_parent(&parent).await
+}
+
+#[tauri::command]
+async fn get_repo_details(app: State<'_, App>, full_name: String) -> Reply<RepoDetails> {
+    app.details(&full_name, now()).await
 }
 
 #[tauri::command]
@@ -336,7 +346,9 @@ pub fn run() {
             plan_plugin_update,
             remove_plugin,
             open_in_agent,
-            get_progress
+            get_progress,
+            set_clone_parent,
+            get_repo_details
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");

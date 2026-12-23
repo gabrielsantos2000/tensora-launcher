@@ -19,6 +19,18 @@ export interface Repo {
   stars: number;
   pushedAt: string | null;
   topics: string[];
+  forks: number;
+  openIssues: number;
+  homepage: string | null;
+  createdAt: string | null;
+  sizeKb: number;
+  archived: boolean;
+}
+
+export interface RepoDetails {
+  languages: { name: string; bytes: number }[];
+  contributors: { login: string; avatarUrl: string; url: string; contributions: number }[];
+  release: { tag: string; url: string; publishedAt: string | null } | null;
 }
 
 export type AppError =
@@ -87,6 +99,8 @@ export function cloneProject(repo: Repo, parent: string, report: (p: CloneProgre
 }
 
 export const getReadme = (fullName: string) => invoke<string | null>("get_readme", { fullName });
+export const getRepoDetails = (fullName: string) => invoke<RepoDetails>("get_repo_details", { fullName });
+export const setCloneParent = (parent: string) => invoke<void>("set_clone_parent", { parent });
 export const getCloneParent = () => invoke<string | null>("get_clone_parent");
 export const pickFolder = (start: string | null) => invoke<string | null>("pick_folder", { start });
 export const cancelClone = (fullName: string) => invoke<void>("cancel_clone", { fullName });

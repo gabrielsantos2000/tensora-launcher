@@ -128,6 +128,13 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - Remover um plugin não remove o catálogo do Claude Code, que pode ter outros plugins em uso.
 - Um novo agente é adicionado com um novo adaptador, sem mudar o restante do app.
 
+### Pasta base e página do repositório
+
+- A primeira pasta escolhida vira a pasta base. Depois, só os Ajustes a mudam; "Trocar pasta" vale para um clone.
+- A página do repositório usa 5 chamadas à API do GitHub, que sem conta aceita 60 por hora. As respostas ficam guardadas por 6 horas.
+- README longo aparece recolhido, com "Mostrar mais".
+- Projetos similares são os mais populares com o mesmo tópico e linguagem, a partir de 100 estrelas.
+
 ## 5. Regras de gamificação
 
 Existem dois saldos, porque eventos locais podem ser falsificados:
