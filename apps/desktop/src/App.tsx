@@ -1,4 +1,4 @@
-import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Settings as Gear, Trophy } from "lucide-react";
+import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Newspaper, Settings as Gear, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useAccount } from "./account";
@@ -12,6 +12,7 @@ import Discover from "./Discover";
 import Home from "./Home";
 import { initialLocale, messages, type Locale } from "./i18n";
 import Library from "./Library";
+import News from "./News";
 import { useProgress } from "./progress";
 import Profile from "./Profile";
 import ProjectPage from "./ProjectPage";
@@ -19,7 +20,7 @@ import Rewards from "./Rewards";
 import Settings from "./Settings";
 import { useClones } from "./useClones";
 
-type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "settings" | "profile";
+type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "news" | "settings" | "profile";
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
@@ -59,6 +60,7 @@ export default function App() {
     { id: "library", label: t.library, Icon: BookMarked },
     { id: "agents", label: t.agents, Icon: Bot },
     { id: "achievements", label: t.achievements, Icon: Trophy },
+    { id: "news", label: t.news, Icon: Newspaper },
     { id: "settings", label: t.settings, Icon: Gear },
   ] as const;
 
@@ -115,6 +117,7 @@ export default function App() {
         )}
         {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
         {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
+        {tab === "news" && !repo && <News t={t} locale={locale} onOpen={setRepo} onLink={openLink} />}
         {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale}
           canLogin={available} account={account} onAccount={setAccount} onLink={openLink} />}
         {tab === "profile" && !repo && (account

@@ -86,13 +86,19 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F2.5 Denunciar conteúdo ou extensão maliciosa e bloquear usuários.
 - F2.6 Dar a moderadores uma fila de denúncias, com registro das ações.
 - F2.7 Exportar os próprios dados e excluir a conta.
+- F2.8 Abrir uma notícia em página própria, com comentários das pessoas e curtidas de coração. O `id` da notícia liga a página aos comentários e não muda depois de publicado.
 
 ### Fase 3: Conteúdo
 
 - F3.1 Configurar servidores MCP nos três agentes.
-- F3.2 Exibir notícias de IA a partir de uma lista curada de feeds RSS/Atom.
-- F3.3 Mostrar apenas título, fonte, data e o resumo fornecido pelo feed, com link para o original.
-- F3.4 Filtrar e silenciar fontes.
+- F3.2 Exibir notícias de IA como uma newsletter semanal, em pt-BR e en.
+- F3.3 Cada notícia tem título, resumo próprio, fonte e link para a íntegra. O texto original não é copiado.
+- F3.4 Uma pessoa aprova cada edição antes de publicar.
+- Relevância decide a seleção: impacto em quem programa, repercussão e número de fontes. Nenhuma empresa domina a edição: até 3 manchetes por empresa, e só 1 entre os 3 destaques.
+- Filtrar as notícias por tema e por fonte.
+- Cada notícia tem uma ilustração própria em `editions/art/<id>.svg` (320 × 180, fundo transparente, sem logos de terceiros). O app a desenha em pontos.
+- As edições ficam em `apps/desktop/src/editions/` e vão junto com o app. `news/collect.mjs` reúne as candidatas e `news/check.mjs` confere a edição.
+- Site que recusa leitura automática entra só com o que o próprio feed informa.
 - F3.5 Exibir um link para doações.
 
 MCP fica fora do MVP porque cada servidor pede comando, variáveis e chaves próprias, e o formato de configuração muda entre os agentes.

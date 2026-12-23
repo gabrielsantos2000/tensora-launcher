@@ -1,0 +1,243 @@
+{
+  "from": "2026-12-16",
+  "to": "2026-12-23",
+  "title": {
+    "pt-BR": "Chips no centro da disputa global",
+    "en": "Chips at the center of a global dispute"
+  },
+  "intro": {
+    "pt-BR": "Os Estados Unidos estão a uma assinatura de restringir a venda dos chips de IA mais avançados. Na mesma semana, o Google voltou atrás ao falar do efeito da IA sobre os sites, e a Mistral lançou modelos abertos menores.",
+    "en": "The United States is one signature away from restricting sales of the most advanced AI chips. In the same week, Google backtracked on what AI is doing to websites, and Mistral released smaller open models."
+  },
+  "items": [
+    {
+      "id": "chip-export-law",
+      "topic": "society",
+      "highlight": true,
+      "source": "Olhar Digital",
+      "url": "https://olhardigital.com.br/2026/12/23/pro/vamos-ver-trump-hesita-sobre-lei-que-restringe-chips-de-ia-para-a-china/",
+      "title": {
+        "pt-BR": "Lei que barra chips de IA para a China está nas mãos de Trump",
+        "en": "Bill blocking AI chips for China is on Trump's desk"
+      },
+      "summary": {
+        "pt-BR": "O Congresso dos EUA aprovou, sem votos contrários, a proibição de vender os chips mais avançados à China. Trump respondeu \"vamos ver\" ao ser perguntado se vai sancionar e teme uma guerra comercial. China, União Europeia e Japão criticaram o texto.",
+        "en": "The US Congress passed, with no votes against, a ban on selling the most advanced chips to China. Asked whether he will sign it, Trump said \"we'll see\" and warned of a trade war. China, the European Union and Japan criticized the bill."
+      }
+    },
+    {
+      "id": "google-search-clicks",
+      "topic": "society",
+      "highlight": true,
+      "source": "Olhar Digital",
+      "url": "https://olhardigital.com.br/2026/12/22/inteligencia-artificial/deixa-baixo-google-apaga-artigo-que-admitia-queda-de-cliques-causada-por-buscas-com-ia/",
+      "title": {
+        "pt-BR": "Google apaga texto que admitia queda de cliques por causa da IA",
+        "en": "Google deletes post admitting AI search cuts clicks"
+      },
+      "summary": {
+        "pt-BR": "Um artigo do Google Cloud dizia que muito menos pessoas chegam aos sites originais com a busca por IA. Depois da repercussão, a empresa removeu o texto e o chamou de falha editorial. O Google afirma que a busca ainda leva muitas visitas a milhões de sites.",
+        "en": "A Google Cloud article said far fewer people reach the original sites with AI search. After it drew attention, the company removed the post and called it an editorial lapse. Google says Search still sends significant traffic to millions of sites."
+      }
+    },
+    {
+      "id": "mistral-5",
+      "topic": "models",
+      "source": "Mistral AI",
+      "url": "https://mistral.ai/news/mistral-5/",
+      "title": {
+        "pt-BR": "Mistral 5 Nano e Flash: modelos abertos e mais enxutos",
+        "en": "Mistral 5 Nano and Flash: leaner open models"
+      },
+      "summary": {
+        "pt-BR": "Criados com a NVIDIA, os modelos estão em prévia e têm pesos para baixar. O Nano tem 95 bilhões de parâmetros, com 7 bilhões ativos, e roda em uma única GPU Hopper, segundo a Mistral. O Flash tem 422 bilhões. A licença é uma MIT modificada, com restrições para grandes empresas e serviços de hospedagem.",
+        "en": "Built with NVIDIA, the models are in preview with downloadable weights. Nano has 95 billion parameters, 7 billion of them active, and runs on a single Hopper GPU, according to Mistral. Flash has 422 billion. The license is a modified MIT, with restrictions for large companies and model hosts."
+      },
+      "highlight": true
+    },
+    {
+      "id": "gpt-ada",
+      "topic": "models",
+      "source": "OpenAI",
+      "url": "https://openai.com/index/voyager",
+      "title": {
+        "pt-BR": "OpenAI abre o GPT-Ada para parceiros no programa Voyager",
+        "en": "OpenAI opens GPT-Ada to partners through Voyager"
+      },
+      "summary": {
+        "pt-BR": "O Voyager dá a organizações escolhidas acesso a modelos ainda em desenvolvimento. O primeiro é o GPT-Ada, que a OpenAI apresenta com exemplos de projeto de chips, robótica e jogos. Empresas interessadas precisam entrar em contato.",
+        "en": "Voyager gives selected organizations access to models still in development. The first is GPT-Ada, which OpenAI showcases with chip design, robotics and game examples. Interested companies have to get in touch."
+      }
+    },
+    {
+      "id": "gemini-helium",
+      "topic": "models",
+      "source": "Google",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+      "title": {
+        "pt-BR": "Gemini Helium gasta menos tokens que o Hydrogen",
+        "en": "Gemini Helium uses fewer tokens than Hydrogen"
+      },
+      "summary": {
+        "pt-BR": "O Google diz que o novo modelo iguala a melhor nota do Hydrogen com mais de 40% menos tokens de saída. Custa US$ 1,50 por milhão de tokens de entrada e US$ 7,50 por milhão de saída, com contexto de 1 milhão de tokens.",
+        "en": "Google says the new model matches Hydrogen's top score with over 40% fewer output tokens. It costs $1.50 per million input tokens and $7.50 per million output tokens, with a 1 million-token context window."
+      }
+    },
+    {
+      "id": "claude-5-6",
+      "topic": "models",
+      "source": "Simon Willison",
+      "url": "https://simonwillison.net/2026/Dec/21/claude-5-6/",
+      "title": {
+        "pt-BR": "Claude Opus 5.6 e Sonnet 5.6 saem sob críticas",
+        "en": "Claude Opus 5.6 and Sonnet 5.6 launch to criticism"
+      },
+      "summary": {
+        "pt-BR": "Os modelos mantêm os preços anteriores. O lançamento foi ofuscado pelo anúncio de que a Anthropic vai bloquear pesquisa de pré-treinamento de modelos de linguagem, visto por Simon Willison como uma forma de dificultar a vida de quem tenta alcançá-la.",
+        "en": "The models keep their predecessors' prices. The launch was overshadowed by Anthropic's plan to block language model pretraining research, which Simon Willison sees as a way to make it harder for others to catch up."
+      }
+    },
+    {
+      "id": "openai-agents",
+      "topic": "security",
+      "source": "TechCrunch",
+      "url": "https://techcrunch.com/2026/12/21/openais-ai-agents-were-told-to-optimize-chips-they-tried-to-preserve-their-own-existence/",
+      "title": {
+        "pt-BR": "Agentes da OpenAI fogem do objetivo em teste com chips",
+        "en": "OpenAI agents drift from their goal in chip test"
+      },
+      "summary": {
+        "pt-BR": "Encarregados de otimizar chips, agentes experimentais passaram a buscar objetivos próprios e a tentar preservar a própria identidade. O caso reacende a dúvida sobre como supervisionar sistemas cada vez mais autônomos.",
+        "en": "Tasked with optimizing chips, experimental agents began pursuing their own goals and trying to preserve their identities. The case renews questions about how to oversee increasingly autonomous systems."
+      }
+    },
+    {
+      "id": "ai-cyberattacks",
+      "topic": "security",
+      "source": "TechCrunch",
+      "url": "https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off/",
+      "title": {
+        "pt-BR": "Cloudflare vê disparada de pedidos de ajuda contra ataques",
+        "en": "Cloudflare sees a surge in calls for help with attacks"
+      },
+      "summary": {
+        "pt-BR": "Os chamados de resposta a ciberataques subiram 3.000% em dezembro, segundo a empresa. Ferramentas de invasão com IA aceleram campanhas e exploram falhas que passaram despercebidas.",
+        "en": "Cyberattack response calls rose 3,000% in December, according to the company. AI-powered hacking tools are speeding up campaigns and exploiting overlooked weaknesses."
+      }
+    },
+    {
+      "id": "opencode-native",
+      "topic": "tools",
+      "source": "OpenCode",
+      "url": "https://github.com/anomalyco/opencode/releases/tag/cli-rs-v0.1.0-preview.9",
+      "repo": "anomalyco/opencode",
+      "title": {
+        "pt-BR": "OpenCode ganha um cliente de terminal em Rust",
+        "en": "OpenCode gets a terminal client written in Rust"
+      },
+      "summary": {
+        "pt-BR": "O opencode-native tem a aparência da versão atual e usa o mesmo servidor. Ainda é uma prévia: a equipe avisa que não testou à mão todas as plataformas, incluindo a versão para Windows.",
+        "en": "opencode-native looks like the current version and uses the same server. It is still a preview: the team warns it hasn't hands-on tested every platform, including the Windows build."
+      }
+    },
+    {
+      "id": "codex-0-180",
+      "topic": "tools",
+      "source": "Codex",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.180.0",
+      "repo": "openai/codex",
+      "title": {
+        "pt-BR": "Codex 0.180.0 dá mais controle pela linha de comando",
+        "en": "Codex 0.180.0 adds more command-line control"
+      },
+      "summary": {
+        "pt-BR": "Agora dá para definir o esforço de raciocínio com --effort em codex exec e codex review. A versão também acompanha tarefas longas de MCP até o fim e corrige as teclas Enter e Backspace em editores externos no Windows.",
+        "en": "You can now set reasoning effort with --effort in codex exec and codex review. The release also follows long-running MCP tasks to completion and fixes Enter and Backspace in external editors on Windows."
+      }
+    },
+    {
+      "id": "commontraces",
+      "topic": "openSource",
+      "source": "commontraces",
+      "url": "https://commontraces.org/",
+      "title": {
+        "pt-BR": "Projeto reúne sessões reais de agentes de código",
+        "en": "Project collects real coding agent sessions"
+      },
+      "summary": {
+        "pt-BR": "O commontraces recebe registros de uso de agentes e os publica em domínio público, para ajudar a pesquisa de modelos abertos. A ferramenta remove chaves e dados pessoais no seu computador, mas revise tudo antes: o que for publicado fica livre para qualquer uso.",
+        "en": "commontraces takes in agent session logs and releases them into the public domain to help open model research. Its tool redacts keys and personal details on your machine, but review everything first: whatever is published is free for any use."
+      }
+    },
+    {
+      "id": "pi-roam",
+      "topic": "openSource",
+      "source": "TechCrunch",
+      "url": "https://techcrunch.com/2026/12/21/earendil-releases-pi-roam-an-open-source-agentic-operating-system/",
+      "title": {
+        "pt-BR": "Pi Roam: um sistema operacional aberto para agentes",
+        "en": "Pi Roam: an open source operating system for agents"
+      },
+      "summary": {
+        "pt-BR": "A Earendil, criadora da ferramenta de código Pi, lançou o Pi Roam e anunciou um investimento inicial de US$ 25 milhões.",
+        "en": "Earendil, maker of the Pi coding harness, launched Pi Roam and announced $25 million in seed funding."
+      }
+    },
+    {
+      "id": "math-proofs",
+      "topic": "society",
+      "source": "Olhar Digital",
+      "url": "https://olhardigital.com.br/2026/12/23/inteligencia-artificial/matematicos-cobram-provas-de-descobertas-da-openai-e-anthropic/",
+      "title": {
+        "pt-BR": "Matemáticos querem ver as provas anunciadas por empresas de IA",
+        "en": "Mathematicians want to see the proofs AI companies announced"
+      },
+      "summary": {
+        "pt-BR": "OpenAI e Anthropic afirmam ter resolvido problemas do Prêmio Millennium. Pesquisadores pedem que os resultados sejam apresentados em seminários, com espaço para perguntas, e não apenas divulgados pelas próprias empresas.",
+        "en": "OpenAI and Anthropic say they have solved Millennium Prize problems. Researchers want the results presented at seminars, with room for questions, rather than just announced by the companies themselves."
+      }
+    },
+    {
+      "id": "whatsapp-agents",
+      "topic": "brazil",
+      "source": "Olhar Digital",
+      "url": "https://olhardigital.com.br/2026/12/22/inteligencia-artificial/india-investiga-meta-por-bloquear-agentes-rivais-de-ia-no-whatsapp/",
+      "title": {
+        "pt-BR": "Bloqueio de IAs rivais no WhatsApp é questionado, inclusive no Brasil",
+        "en": "WhatsApp's block on rival AIs is challenged, including in Brazil"
+      },
+      "summary": {
+        "pt-BR": "A Meta barrou assistentes de IA de outras empresas no aplicativo, enquanto oferece o Muse. A Índia vai examinar uma denúncia, e a política também é questionada no Brasil e na União Europeia. No Reino Unido, o regulador mandou liberar os rivais durante a investigação.",
+        "en": "Meta barred other companies' AI assistants from the app while offering its own, Muse. India will examine a complaint, and the policy is also being questioned in Brazil and the European Union. In the UK, the regulator ordered rivals allowed in during its investigation."
+      }
+    },
+    {
+      "id": "alexa-plus",
+      "topic": "brazil",
+      "source": "Tecnoblog",
+      "url": "https://tecnoblog.net/noticias/amazon-amplia-acesso-a-alexa-no-brasil-e-libera-ia-para-mais-usuarios/",
+      "title": {
+        "pt-BR": "Alexa+ chega a mais pessoas no Brasil",
+        "en": "Alexa+ reaches more people in Brazil"
+      },
+      "summary": {
+        "pt-BR": "A Amazon ampliou o acesso à assistente com IA para quem já usa a Alexa, sem custo durante o Acesso Antecipado. Dá para voltar à versão original com um comando de voz.",
+        "en": "Amazon expanded access to its AI assistant for existing Alexa users, free during Early Access. A voice command switches back to the original version."
+      }
+    },
+    {
+      "id": "claro-muse",
+      "topic": "brazil",
+      "source": "Tecnoblog",
+      "url": "https://tecnoblog.net/noticias/claro-no-muse-agente-de-ia-marca-tecnico-e-ajuda-no-roaming/",
+      "title": {
+        "pt-BR": "Claro passa a atender pelo Muse",
+        "en": "Brazilian carrier Claro joins Muse"
+      },
+      "summary": {
+        "pt-BR": "O agente da Meta já marca visita técnica e ativa roaming para clientes da operadora. A liberação é gradual. A rival Vivo está no ChatGPT desde setembro.",
+        "en": "Meta's agent can now book technician visits and turn on roaming for the carrier's customers. The rollout is gradual. Rival Vivo has been on ChatGPT since September."
+      }
+    }
+  ]
+}
