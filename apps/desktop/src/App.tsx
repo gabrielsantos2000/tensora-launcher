@@ -1,6 +1,7 @@
 import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Settings as Gear, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { useAccount } from "./account";
 import type { Repo, SearchParams } from "./api";
 import mark from "./brand/mark.svg";
 import wordmark from "./brand/wordmark.svg";
@@ -25,6 +26,7 @@ export default function App() {
   const [repo, setRepo] = useState<Repo | null>(null);
   const [request, setRequest] = useState<Partial<SearchParams> | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
+  const { available, account, setAccount } = useAccount(tab);
   const { clones, start, cancel } = useClones();
   const { progress, rewards, dismiss } = useProgress();
   const t = messages[locale];
@@ -79,6 +81,11 @@ export default function App() {
           </p>
         )}
         <div className="sidebar-end">
+          {account && (
+            <button type="button" className="account" title={`@${account.login}`} onClick={() => go("settings")}>
+              <img src={account.avatarUrl} alt="" /> <span>{account.name ?? account.login}</span>
+            </button>
+          )}
           {progress && (
             <button type="button" className="level-button" onClick={() => go("achievements")}
               title={`${t.level} ${progress.level}: ${progress.xp} / ${progress.nextLevelXp} XP`}>
@@ -106,7 +113,8 @@ export default function App() {
         )}
         {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
         {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
-        {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale} />}
+        {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale}
+          canLogin={available} account={account} onAccount={setAccount} onLink={openLink} />}
         {tab === "library" && !repo && <Library t={t} locale={locale} />}
       </div>
       <Rewards rewards={rewards} t={t} onDismiss={dismiss} />

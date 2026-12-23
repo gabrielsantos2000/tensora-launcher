@@ -28,6 +28,8 @@ pub struct Paths {
     /// Cópias temporárias dos repositórios, só para ler as skills.
     pub sources: PathBuf,
     pub agents: AgentHome,
+    /// Nome do app no cofre de senhas do sistema.
+    pub secrets: String,
 }
 
 /// Só um plano espera confirmação por vez: o último revisado.

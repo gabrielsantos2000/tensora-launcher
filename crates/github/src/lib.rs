@@ -1,7 +1,10 @@
 //! Cliente da API pública do GitHub.
 
-use std::{collections::BTreeMap, time::Duration};
+mod login;
 
+use std::{collections::BTreeMap, sync::RwLock, time::Duration};
+
+pub use login::{DeviceCode, LoginPoll};
 use reqwest::{StatusCode, header};
 use serde::{Deserialize, de::DeserializeOwned};
 use tensora_domain::{
@@ -19,6 +22,8 @@ pub enum ApiError {
     Offline,
     #[error("busca inválida")]
     InvalidQuery,
+    #[error("autorização recusada")]
+    Unauthorized,
     #[error("resposta inesperada: {0}")]
     Unexpected(String),
 }
@@ -29,18 +34,85 @@ pub enum Fetched<T> {
     NotModified,
 }
 
+pub struct Config {
+    /// Identifica o cadastro do app no GitHub. É público; vazio desliga o login.
+    pub client_id: String,
+    pub api: String,
+    pub web: String,
+}
+
+impl Config {
+    pub fn new(client_id: &str) -> Self {
+        Self {
+            client_id: client_id.to_owned(),
+            api: "https://api.github.com".into(),
+            web: "https://github.com".into(),
+        }
+    }
+}
+
+enum Auth {
+    None,
+    Token(String),
+    /// O GitHub recusou a autorização que tínhamos.
+    Rejected,
+}
+
 pub struct GithubClient {
     http: reqwest::Client,
+    config: Config,
+    auth: RwLock<Auth>,
 }
 
 impl GithubClient {
-    pub fn new() -> Result<Self, ApiError> {
+    pub fn new(config: Config) -> Result<Self, ApiError> {
         let http = reqwest::Client::builder()
             .user_agent("tensora")
             .timeout(Duration::from_secs(15))
             .build()
             .map_err(|e| ApiError::Unexpected(e.to_string()))?;
-        Ok(Self { http })
+        Ok(Self {
+            http,
+            config,
+            auth: RwLock::new(Auth::None),
+        })
+    }
+
+    pub fn set_token(&self, token: Option<String>) {
+        *self.auth.write().unwrap() = token.map_or(Auth::None, Auth::Token);
+    }
+
+    pub fn signed_in(&self) -> bool {
+        matches!(*self.auth.read().unwrap(), Auth::Token(_))
+    }
+
+    pub fn token_rejected(&self) -> bool {
+        matches!(*self.auth.read().unwrap(), Auth::Rejected)
+    }
+
+    /// Usa a conta, se houver. Se o GitHub a recusar, repete sem conta.
+    async fn send(
+        &self,
+        request: reqwest::RequestBuilder,
+        etag: Option<&str>,
+    ) -> Result<Option<(reqwest::Response, Option<String>)>, ApiError> {
+        let token = match &*self.auth.read().unwrap() {
+            Auth::Token(token) => Some(token.clone()),
+            _ => None,
+        };
+        if let (Some(token), Some(request)) = (token, request.try_clone()) {
+            match send(request.bearer_auth(&token), etag).await {
+                Err(ApiError::Unauthorized) => {
+                    let mut auth = self.auth.write().unwrap();
+                    // Pode já haver um login mais novo.
+                    if matches!(&*auth, Auth::Token(current) if *current == token) {
+                        *auth = Auth::Rejected;
+                    }
+                }
+                other => return other,
+            }
+        }
+        send(request, etag).await
     }
 
     pub async fn search(
@@ -50,14 +122,14 @@ impl GithubClient {
     ) -> Result<Fetched<SearchResults>, ApiError> {
         let mut request = self
             .http
-            .get("https://api.github.com/search/repositories")
+            .get(format!("{}/search/repositories", self.config.api))
             .header(header::ACCEPT, "application/vnd.github+json")
             .query(&[("q", params.query())])
             .query(&[("per_page", PER_PAGE), ("page", params.page())]);
         if params.sort_by_stars() {
             request = request.query(&[("sort", "stars")]);
         }
-        let Some((response, etag)) = send(request, etag).await? else {
+        let Some((response, etag)) = self.send(request, etag).await? else {
             return Ok(Fetched::NotModified);
         };
         if response.status() == StatusCode::NOT_FOUND {
@@ -82,11 +154,12 @@ impl GithubClient {
         let request = self
             .http
             .get(format!(
-                "https://api.github.com/repos/{full_name}/git/trees/HEAD"
+                "{}/repos/{full_name}/git/trees/HEAD",
+                self.config.api
             ))
             .query(&[("recursive", "1")])
             .header(header::ACCEPT, "application/vnd.github+json");
-        let Some((response, etag)) = send(request, etag).await? else {
+        let Some((response, etag)) = self.send(request, etag).await? else {
             return Ok(Fetched::NotModified);
         };
         if response.status() == StatusCode::NOT_FOUND {
@@ -129,9 +202,9 @@ impl GithubClient {
     ) -> Result<Option<T>, ApiError> {
         let request = self
             .http
-            .get(format!("https://api.github.com/repos/{full_name}/{part}"))
+            .get(format!("{}/repos/{full_name}/{part}", self.config.api))
             .header(header::ACCEPT, "application/vnd.github+json");
-        match send(request, None).await {
+        match self.send(request, None).await {
             Ok(Some((response, _))) if response.status() == StatusCode::OK => {
                 Ok(response.json().await.ok())
             }
@@ -148,9 +221,9 @@ impl GithubClient {
     ) -> Result<Fetched<Option<String>>, ApiError> {
         let request = self
             .http
-            .get(format!("https://api.github.com/repos/{full_name}/readme"))
+            .get(format!("{}/repos/{full_name}/readme", self.config.api))
             .header(header::ACCEPT, "application/vnd.github.html+json");
-        let Some((response, etag)) = send(request, etag).await? else {
+        let Some((response, etag)) = self.send(request, etag).await? else {
             return Ok(Fetched::NotModified);
         };
         if response.status() == StatusCode::NOT_FOUND {
@@ -271,6 +344,7 @@ async fn send(
     match response.status() {
         StatusCode::OK | StatusCode::NOT_FOUND => Ok(Some((response, etag))),
         StatusCode::NOT_MODIFIED => Ok(None),
+        StatusCode::UNAUTHORIZED => Err(ApiError::Unauthorized),
         StatusCode::UNPROCESSABLE_ENTITY => Err(ApiError::InvalidQuery),
         _ if limited => Err(ApiError::RateLimited {
             reset_at: header("x-ratelimit-reset").and_then(|v| v.parse().ok()),

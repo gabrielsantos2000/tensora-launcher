@@ -41,7 +41,8 @@ export type AppError =
       kind:
         | "skillGone" | "planOutdated" | "outsideProject" | "passedReview" | "claudeMissing" | "agentMissing"
         | "offline" | "invalidQuery" | "parentMissing" | "folderExists" | "folderChanged"
-        | "alreadyCloning" | "cancelled" | "localChanges" | "diverged" | "editorMissing";
+        | "alreadyCloning" | "cancelled" | "localChanges" | "diverged" | "editorMissing"
+        | "loginDenied" | "loginExpired";
     };
 
 export interface SearchOutcome {

@@ -117,6 +117,15 @@ pub struct SearchResults {
     pub repos: Vec<Repo>,
 }
 
+/// Conta do GitHub conectada.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Account {
+    pub login: String,
+    pub name: Option<String>,
+    pub avatar_url: String,
+}
+
 /// Projeto clonado pelo launcher.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

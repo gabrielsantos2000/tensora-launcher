@@ -371,3 +371,14 @@ details[open] > summary::before { transform: rotate(90deg); }
   .sidebar .level-button .badge { display: block; }
   .sidebar .level-button > span:last-child { display: none; }
 }
+
+/* Conta */
+img.setting-icon { object-fit: cover; }
+.sidebar .account { gap: 10px; height: 48px; padding: 0 10px; }
+.account img { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-elevated); }
+.account span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.login { width: min(460px, calc(100vw - 48px)); }
+.user-code {
+  padding: 18px; text-align: center; font: 600 30px var(--font-code); letter-spacing: 0.12em; user-select: all;
+  background: var(--bg-primary); border: 1px solid var(--border-default); border-radius: var(--radius);
+}

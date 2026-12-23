@@ -131,7 +131,7 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 ### Pasta base e página do repositório
 
 - A primeira pasta escolhida vira a pasta base. Depois, só os Ajustes a mudam; "Trocar pasta" vale para um clone.
-- A página do repositório usa 5 chamadas à API do GitHub, que sem conta aceita 60 por hora. As respostas ficam guardadas por 6 horas.
+- A página do repositório usa 5 chamadas à API do GitHub, que aceita 60 por hora sem conta e 5.000 com conta. As respostas ficam guardadas por 6 horas.
 - README longo aparece recolhido, com "Mostrar mais".
 - Projetos similares são os mais populares com o mesmo tópico e linguagem, a partir de 100 estrelas.
 
@@ -249,7 +249,9 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 - Abrir o projeto em um agente ou editor passa a valer as regras de confiança dessa ferramenta.
 - O README é conteúdo não confiável: HTML sanitizado, sem scripts, com CSP restritiva e links abertos no navegador.
 - Permissões do Tauri limitadas ao mínimo por janela.
-- Login pelo device flow do GitHub, sem segredo embutido no app e com o menor escopo possível.
+- Login pelo device flow do GitHub, sem segredo embutido no app e sem pedir escopo: só leitura de dados públicos.
+- A autorização fica no cofre do sistema e nunca chega à interface nem ao banco. Se o GitHub a recusar, o app sai da conta e continua sem ela.
+- "Sair" apaga a autorização deste computador. Revogá-la de vez é feito nas configurações do GitHub.
 - Telemetria desligada por padrão.
 - A fase 2 exige termos de uso, política de privacidade e adequação à LGPD antes do lançamento.
 

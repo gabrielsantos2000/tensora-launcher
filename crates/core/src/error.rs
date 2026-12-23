@@ -54,6 +54,10 @@ pub enum AppError {
     /// Mensagem do próprio Claude Code, sem tradução.
     #[error("{detail}")]
     ClaudeFailed { detail: String },
+    #[error("login recusado")]
+    LoginDenied,
+    #[error("o código de login venceu")]
+    LoginExpired,
     #[error("{detail}")]
     Unexpected { detail: String },
 }
@@ -72,6 +76,7 @@ impl From<ApiError> for AppError {
             ApiError::RateLimited { reset_at } => Self::RateLimited { reset_at },
             ApiError::Offline => Self::Offline,
             ApiError::InvalidQuery => Self::InvalidQuery,
+            ApiError::Unauthorized => Self::unexpected(error),
             ApiError::Unexpected(detail) => Self::Unexpected { detail },
         }
     }

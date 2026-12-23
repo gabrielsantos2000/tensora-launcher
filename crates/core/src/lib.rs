@@ -1,5 +1,6 @@
 //! Casos de uso do launcher.
 
+mod account;
 mod editors;
 mod error;
 mod extensions;
@@ -9,6 +10,8 @@ mod progress;
 
 use std::future::Future;
 
+use account::PendingLogin;
+pub use account::{AccountView, LoginCode};
 pub use editors::Editor;
 pub use error::AppError;
 use extensions::PendingPlan;
@@ -105,6 +108,7 @@ pub struct Launcher<A> {
     active: ActiveClones,
     paths: Paths,
     pending: PendingPlan,
+    login: PendingLogin,
 }
 
 impl<A> Launcher<A> {
@@ -115,6 +119,7 @@ impl<A> Launcher<A> {
             active: ActiveClones::default(),
             paths,
             pending: PendingPlan::default(),
+            login: PendingLogin::default(),
         }
     }
 
@@ -307,6 +312,7 @@ mod tests {
         Paths {
             sources: root.join("sources"),
             agents: AgentHome::new(root.join("home")),
+            secrets: "tensora-test".into(),
         }
     }
 

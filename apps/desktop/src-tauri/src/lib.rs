@@ -8,15 +8,22 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus};
 use tensora_core::{
-    AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView, Launcher, LibraryItem,
-    Paths, PlanView, ProgressView, Reward, SearchOutcome, SkillSource,
+    AccountView, AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView, Launcher,
+    LibraryItem, LoginCode, Paths, PlanView, ProgressView, Reward, SearchOutcome, SkillSource,
 };
-use tensora_domain::{CloneProgress, ExtensionHint, RepoDetails, SearchParams, UpdateStatus};
-use tensora_github::GithubClient;
+use tensora_domain::{
+    Account, CloneProgress, ExtensionHint, RepoDetails, SearchParams, UpdateStatus,
+};
+use tensora_github::{Config, GithubClient};
 use tensora_storage::Storage;
 
 type App = Launcher<GithubClient>;
 type Reply<T> = Result<T, AppError>;
+
+/// Client ID do OAuth App do Tensora. É público. Vazio, o login não aparece.
+const GITHUB_CLIENT_ID: &str = "Ov23liFHvIFdfkn5GknL";
+/// Nome no cofre de senhas do sistema.
+const SECRETS: &str = "dev.tensora.desktop";
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
@@ -47,6 +54,31 @@ fn announce(handle: &AppHandle, reward: Reward) {
 #[tauri::command]
 async fn get_progress(app: State<'_, App>) -> Reply<ProgressView> {
     app.progress(now()).await
+}
+
+#[tauri::command]
+async fn get_account(app: State<'_, App>) -> Reply<AccountView> {
+    app.account().await
+}
+
+#[tauri::command]
+async fn start_login(app: State<'_, App>) -> Reply<LoginCode> {
+    app.start_login().await
+}
+
+#[tauri::command]
+async fn finish_login(app: State<'_, App>) -> Reply<Account> {
+    app.finish_login().await
+}
+
+#[tauri::command]
+fn cancel_login(app: State<'_, App>) {
+    app.cancel_login();
+}
+
+#[tauri::command]
+async fn logout(app: State<'_, App>) -> Reply<()> {
+    app.logout().await
 }
 
 #[tauri::command]
@@ -277,6 +309,28 @@ fn agent_home() -> Option<AgentHome> {
     AgentHome::from_env()
 }
 
+/// Em desenvolvimento, os testes trocam o GitHub e o cofre por versões próprias.
+fn dev_override(_name: &str) -> Option<String> {
+    #[cfg(debug_assertions)]
+    return std::env::var(_name).ok();
+    #[cfg(not(debug_assertions))]
+    None
+}
+
+fn github_config() -> Config {
+    let mut config = Config::new(GITHUB_CLIENT_ID);
+    for (name, field) in [
+        ("TENSORA_GITHUB_CLIENT_ID", &mut config.client_id),
+        ("TENSORA_GITHUB_API", &mut config.api),
+        ("TENSORA_GITHUB_WEB", &mut config.web),
+    ] {
+        if let Some(value) = dev_override(name) {
+            *field = value;
+        }
+    }
+    config
+}
+
 /// Esvazia as cópias temporárias da última sessão sem atrasar a abertura.
 fn fresh_sources(data: &Path) -> PathBuf {
     let (sources, old) = (data.join("sources"), data.join("sources-old"));
@@ -304,11 +358,13 @@ pub fn run() {
             let paths = Paths {
                 sources: fresh_sources(&dir),
                 agents: agent_home().ok_or("pasta do usuário não encontrada")?,
+                secrets: dev_override("TENSORA_SECRETS").unwrap_or_else(|| SECRETS.into()),
             };
             let launcher = tauri::async_runtime::block_on(async {
                 let storage = Storage::open(&dir.join("tensora.db")).await?;
-                let launcher = Launcher::new(GithubClient::new()?, storage, paths);
+                let launcher = Launcher::new(GithubClient::new(github_config())?, storage, paths);
                 launcher.clean_cache(now()).await?;
+                launcher.restore_account().await;
                 Ok::<_, Box<dyn std::error::Error>>(launcher)
             })?;
             app.manage(launcher);
@@ -348,7 +404,12 @@ pub fn run() {
             open_in_agent,
             get_progress,
             set_clone_parent,
-            get_repo_details
+            get_repo_details,
+            get_account,
+            start_login,
+            finish_login,
+            cancel_login,
+            logout
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");
