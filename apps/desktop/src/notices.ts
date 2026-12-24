@@ -12,7 +12,7 @@ export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export type NoticeTarget =
   | { screen: "repo"; fullName: string }
   | { screen: "article"; id: string }
-  | { screen: "achievements" | "releases" | "home" };
+  | { screen: "achievements" | "releases" | "home" | "settings" };
 
 /** O que a janela do aviso desenha. */
 export interface NoticeView {
@@ -26,7 +26,7 @@ export interface NoticeView {
   level?: number;
   art?: string;
   avatarUrl?: string;
-  chip?: "cloned" | "failed" | "release";
+  chip?: "cloned" | "failed" | "release" | "tray";
 }
 
 const ART: Record<NoticeKind, string> = {

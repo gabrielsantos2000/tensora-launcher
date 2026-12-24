@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { Release, Repo } from "./api";
 import type { Locale, Messages } from "./i18n";
 import { editions, artOf } from "./newsData";
-import { notify, type NoticeTarget } from "./notices";
+import { notify, send, type NoticeTarget } from "./notices";
 import type { Reward } from "./progress";
 
 const idOf = (r: Release) => `${r.fullName}@${r.tag}`;
@@ -22,6 +22,18 @@ export function useNotices({ t, locale, releases, watching, rewards, avatarOf, o
     const stop = listen<NoticeTarget>("notice-opened", ({ payload }) => open.current(payload));
     return () => void stop.then((f) => f());
   }, []);
+
+  // Só na primeira vez, para ninguém achar que o app fechou.
+  useEffect(() => {
+    const stop = listen("hidden", () => {
+      if (localStorage.getItem("trayTold")) return;
+      localStorage.setItem("trayTold", "yes");
+      send("news", {
+        kicker: t.trayKicker, title: t.trayTitle, body: t.trayBody, close: t.close, chip: "tray",
+      }, { screen: "settings" }).catch(() => {});
+    });
+    return () => void stop.then((f) => f());
+  }, [t]);
 
   // Cada versão avisa uma vez só, mesmo que continue sem ser vista.
   useEffect(() => {

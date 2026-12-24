@@ -26,6 +26,7 @@ import { useClones } from "./useClones";
 import { FavoritesContext, useFavorites } from "./useFavorites";
 import { useNotices } from "./useNotices";
 import { useReleases } from "./useReleases";
+import { syncTray } from "./tray";
 
 type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "news" | "settings" | "profile";
 
@@ -55,6 +56,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = locale;
     localStorage.setItem("locale", locale);
+    // Sem a bandeja, fechar a janela encerra o app, como em qualquer programa.
+    syncTray(messages[locale]).catch(() => {});
   }, [locale]);
 
   useEffect(() => localStorage.setItem("assistant", chat ? "open" : "closed"), [chat]);

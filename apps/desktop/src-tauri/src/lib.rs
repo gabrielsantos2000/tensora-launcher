@@ -1,4 +1,5 @@
 mod notifications;
+mod tray;
 
 use std::{
     path::{Path, PathBuf},
@@ -430,12 +431,22 @@ fn open_notice(handle: AppHandle, notifier: State<'_, Notifier>) {
 
 /// Clique no aviso: traz a janela para a frente e diz à interface o que abrir.
 fn open_from_notice(handle: &AppHandle, target: &serde_json::Value) {
-    if let Some(window) = handle.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+    tray::show_main(handle);
     let _ = handle.emit("notice-opened", target);
+}
+
+/// Liga ou desliga o ícone perto do relógio. Síncrono: menus só podem ser criados na thread principal.
+#[tauri::command]
+fn set_tray(handle: AppHandle, labels: Option<tray::Labels>) -> Result<(), String> {
+    if isolated() {
+        return Ok(());
+    }
+    tray::set(&handle, labels).map_err(|e| e.to_string())
+}
+
+/// Com dados de teste, nada aparece no Windows, a não ser que o teste peça.
+fn isolated() -> bool {
+    dev_override("TENSORA_DATA_DIR").is_some() && dev_override("TENSORA_REAL_NOTICES").is_none()
 }
 
 /// Pastas dos agentes. Em desenvolvimento, TENSORA_HOME troca a pasta do usuário nos testes.
@@ -487,11 +498,36 @@ fn data_dir(handle: &AppHandle) -> tauri::Result<PathBuf> {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let mut context = tauri::generate_context!();
+    let id = dev_override("TENSORA_IDENTIFIER");
+    let mut builder = tauri::Builder::default();
+    // Um Tensora por vez: abrir de novo traz de volta o que está na bandeja.
+    // Os testes abrem vários, cada um com a própria pasta.
+    if id.is_some() || dev_override("TENSORA_DATA_DIR").is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            tray::show_main(app);
+        }));
+    }
+    if let Some(id) = id {
+        context.config_mut().identifier = id;
+    }
+    builder
+        .on_menu_event(|app, event| tray::on_menu(app, event.id().as_ref()))
         .on_window_event(|window, event| {
-            // Um aviso ainda na tela não segura o app aberto.
-            if window.label() == "main" && matches!(event, WindowEvent::Destroyed) {
-                window.app_handle().exit(0);
+            if window.label() != "main" {
+                return;
+            }
+            let app = window.app_handle();
+            match event {
+                WindowEvent::CloseRequested { api, .. }
+                    if tray::active(app) && window.hide().is_ok() =>
+                {
+                    api.prevent_close();
+                    let _ = app.emit("hidden", ());
+                }
+                // Um aviso ainda na tela não segura o app aberto.
+                WindowEvent::Destroyed => app.exit(0),
+                _ => {}
             }
         })
         .plugin(tauri_plugin_opener::init())
@@ -512,10 +548,8 @@ pub fn run() {
                 Ok::<_, Box<dyn std::error::Error>>(launcher)
             })?;
             app.manage(launcher);
-            // Com dados de teste, os avisos ficam em arquivo, a não ser que o teste peça os reais.
-            let record = dev_override("TENSORA_DATA_DIR").is_some()
-                && dev_override("TENSORA_REAL_NOTICES").is_none();
-            app.manage(Notifier::new(&dir, &app.config().identifier, record));
+            // Nos testes, os avisos ficam em arquivo.
+            app.manage(Notifier::new(&dir, &app.config().identifier, isolated()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -577,8 +611,9 @@ pub fn run() {
             cancel_reading,
             notify,
             next_notice,
-            open_notice
+            open_notice,
+            set_tray
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("falha ao iniciar o aplicativo");
 }

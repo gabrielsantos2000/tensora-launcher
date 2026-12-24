@@ -1,4 +1,4 @@
-import { Bell, Bot, CircleCheck, Code, FolderDown, FolderOpen, Languages, LogIn, LogOut, Newspaper, Tag, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, Bot, CircleCheck, Code, FolderDown, FolderOpen, Languages, LogIn, LogOut, Newspaper, PanelBottom, Tag, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { logout, type Account } from "./account";
 import { getCloneParent, pickFolder, setCloneParent, toAppError, type AppError } from "./api";
@@ -6,6 +6,7 @@ import { describe, type Locale, type Messages } from "./i18n";
 import LoginDialog from "./LoginDialog";
 import { AgentSelect, EditorSelect } from "./ToolSelects";
 import { NOTICE_KINDS, noticePrefs, saveNoticePrefs, send, type NoticeKind } from "./notices";
+import { saveTray, trayOn } from "./tray";
 import { useTools } from "./useTools";
 
 export default function Settings({ t, locale, onLocale, canLogin, account, onAccount, onLink }: {
@@ -20,6 +21,7 @@ export default function Settings({ t, locale, onLocale, canLogin, account, onAcc
   const tools = useTools(fail);
 
   const [notices, setNotices] = useState(noticePrefs);
+  const [tray, setTray] = useState(trayOn);
 
   function toggleNotice(kind: NoticeKind, on: boolean) {
     const next = { ...notices, [kind]: on };
@@ -87,6 +89,10 @@ export default function Settings({ t, locale, onLocale, canLogin, account, onAcc
             </Row>
           </Group>
           <Group title={t.notices} hint={t.noticesAbout}>
+            <Row Icon={PanelBottom} title={t.tray} hint={t.trayHint} control="set-tray">
+              <input id="set-tray" type="checkbox" role="switch" className="switch" checked={tray}
+                onChange={(e) => { setTray(e.target.checked); saveTray(e.target.checked, t).catch(fail); }} />
+            </Row>
             {NOTICE_KINDS.map((kind) => (
               <Row key={kind} Icon={NOTICE_ICONS[kind]} title={t.noticeKinds[kind].title} hint={t.noticeKinds[kind].hint} control={`notice-${kind}`}>
                 <input id={`notice-${kind}`} type="checkbox" role="switch" className="switch" checked={notices[kind]}

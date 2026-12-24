@@ -85,6 +85,7 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F1.23 "Me explique este projeto" e "Resumir" uma versão, pelo agente que a pessoa escolher, em pt-BR ou en.
 - F1.24 Selo de verificado nos projetos publicados por contas oficiais de empresas e projetos conhecidos.
 - F1.25 Notificações: clonagem, conquistas e níveis, versões novas e edição de notícias.
+- F1.26 Continuar na bandeja do Windows ao fechar a janela.
 
 ### Fase 2: Comunidade
 
@@ -171,8 +172,16 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - Clonagem e conquistas só avisam com a janela em segundo plano: com ela em uso, o próprio app já mostra.
 - Cada versão avisa uma vez. Duas ou mais na mesma verificação viram um aviso só. A primeira versão conhecida não avisa.
 - Uma edição de notícias avisa na primeira abertura depois da atualização que a trouxe. A que veio na instalação não avisa.
-- Só funcionam com o app aberto ou minimizado. Cada tipo pode ser desligado nos Ajustes.
+- Só funcionam com o app aberto, minimizado ou na bandeja. Cada tipo pode ser desligado nos Ajustes.
 - As imagens passam pelo disco porque o Windows exige arquivo, e são apagadas depois de três dias.
+
+### Bandeja
+
+- Fechar a janela esconde o app perto do relógio, para os avisos continuarem. Na primeira vez, um aviso explica isso.
+- Clicar no ícone traz a janela de volta. O menu tem "Abrir o Tensora" e "Sair".
+- Vem ligado e pode ser desligado nos Ajustes. Desligado, ou se o ícone não puder ser criado, fechar encerra o app.
+- Só um Tensora por vez: abrir de novo mostra o que já está aberto.
+- Não abre sozinho com o Windows.
 
 ### Verificado
 

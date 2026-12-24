@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { FolderCheck, FolderX, Tag, X, Zap, type LucideIcon } from "lucide-react";
+import { FolderCheck, FolderX, PanelBottom, Tag, X, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type AnimationEvent } from "react";
 import { Badge, LevelBadge } from "./Badge";
 import mark from "./brand/mark.svg?url&no-inline";
@@ -7,7 +7,7 @@ import planet from "./brand/planet.svg?url&no-inline";
 import DotArt from "./DotArt";
 import type { NoticeView } from "./notices";
 
-const CHIPS: Record<string, LucideIcon> = { cloned: FolderCheck, failed: FolderX, release: Tag };
+const CHIPS: Record<string, LucideIcon> = { cloned: FolderCheck, failed: FolderX, release: Tag, tray: PanelBottom };
 
 /** A janelinha do canto da tela. O Rust guarda a fila e fecha a janela quando ela acaba. */
 export default function NoticeWindow() {
