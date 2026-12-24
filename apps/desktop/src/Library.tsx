@@ -84,6 +84,7 @@ function Row({ item, t, locale, hasEditor, agent, onOpen, onUsed, onRemove }: {
     setBusy(false);
   }
 
+  const view = () => void act(async () => onOpen(await getRepo(item.fullName)));
   const date = (s: number) => new Date(s * 1000).toLocaleDateString(locale);
   const facts = [
     item.language,
@@ -96,8 +97,10 @@ function Row({ item, t, locale, hasEditor, agent, onOpen, onUsed, onRemove }: {
       <div className="head">
         <img src={`https://github.com/${item.fullName.split("/")[0]}.png?size=96`} alt="" width={48} height={48} loading="lazy" />
         <div className="name">
-          <h2>{item.fullName}</h2>
-          <span title={item.path}>{item.path}</span>
+          <h2>
+            <button type="button" className="cover" disabled={busy} title={item.path} onClick={view}>{item.fullName}</button>
+          </h2>
+          <span>{item.path}</span>
         </div>
       </div>
       {item.exists ? <p className="meta">{facts.filter(Boolean).join(" · ")}</p>
@@ -116,7 +119,7 @@ function Row({ item, t, locale, hasEditor, agent, onOpen, onUsed, onRemove }: {
           </>
         )}
         <button type="button" disabled={busy}
-          onClick={() => void act(async () => onOpen(await getRepo(item.fullName)))}><BookOpen aria-hidden /> {t.viewRepo}</button>
+          onClick={view}><BookOpen aria-hidden /> {t.viewRepo}</button>
         <button type="button" className="quiet" disabled={busy} onClick={onRemove}><Trash2 aria-hidden /> {t.remove}</button>
         {update === "available" && (
           <span className="update">

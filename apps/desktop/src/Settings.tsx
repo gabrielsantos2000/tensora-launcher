@@ -1,4 +1,4 @@
-import { Bot, Code, FolderDown, FolderOpen, Languages, LogIn, LogOut, UserRound, type LucideIcon } from "lucide-react";
+import { Bot, CircleCheck, Code, FolderDown, FolderOpen, Languages, LogIn, LogOut, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { logout, type Account } from "./account";
 import { getCloneParent, pickFolder, setCloneParent, toAppError, type AppError } from "./api";
@@ -47,48 +47,44 @@ export default function Settings({ t, locale, onLocale, canLogin, account, onAcc
         {error && <p className="notice" role="alert">{describe(error, t, locale)}</p>}
         <div className="settings">
           {(canLogin || account) && (
-            <>
-              <h2>{t.account}</h2>
-              <div className="card">
-                {account ? (
-                  <Row Icon={UserRound} image={account.avatarUrl} title={account.name ?? account.login} hint={`@${account.login}. ${t.accountHint}`}>
-                    <button type="button" onClick={signOut}><LogOut aria-hidden /> {t.signOut}</button>
-                  </Row>
-                ) : (
-                  <Row Icon={UserRound} title={t.noAccount} hint={t.signInHint}>
-                    <button type="button" className="primary" onClick={() => setSigningIn(true)}><LogIn aria-hidden /> {t.signIn}</button>
-                  </Row>
-                )}
-              </div>
-            </>
+            <Group title={t.account} hint={t.accountAbout} className="account-card">
+              {account ? (
+                <Row Icon={UserRound} image={account.avatarUrl} hint={`@${account.login}. ${t.accountHint}`}
+                  title={<>{account.name ?? account.login} <span className="connected"><CircleCheck aria-hidden /> {t.connected}</span></>}>
+                  <button type="button" onClick={signOut}><LogOut aria-hidden /> {t.signOut}</button>
+                </Row>
+              ) : (
+                <Row Icon={UserRound} title={t.noAccount} hint={t.signInHint}>
+                  <button type="button" className="primary" onClick={() => setSigningIn(true)}><LogIn aria-hidden /> {t.signIn}</button>
+                </Row>
+              )}
+            </Group>
           )}
-          <h2>{t.projects}</h2>
-          <div className="card">
-            <Row Icon={FolderDown} title={t.baseFolder} hint={t.baseFolderHint}
-              extra={folder !== undefined && <code className="folder">{folder ?? t.baseFolderNone}</code>}>
+          <Group title={t.projects} hint={t.projectsAbout}>
+            <Row Icon={FolderDown} title={t.baseFolder} hint={t.baseFolderHint} />
+            <div className="folder">
+              <code>{folder === undefined ? "" : folder ?? t.baseFolderNone}</code>
               <button type="button" className={folder === null ? "primary" : ""} onClick={() => void choose()}>
                 <FolderOpen aria-hidden /> {folder ? t.changeFolder : t.chooseFolder}
               </button>
-            </Row>
-          </div>
-          <h2>{t.tools}</h2>
-          <div className="card">
+            </div>
+          </Group>
+          <Group title={t.tools} hint={t.toolsAbout}>
             <Row Icon={Code} title={t.defaultEditor} hint={t.defaultEditorHint} control="set-editor">
               <EditorSelect id="set-editor" tools={tools} t={t} />
             </Row>
             <Row Icon={Bot} title={t.defaultAgent} hint={t.defaultAgentHint} control="set-agent">
               <AgentSelect id="set-agent" tools={tools} t={t} />
             </Row>
-          </div>
-          <h2>{t.appearance}</h2>
-          <div className="card">
+          </Group>
+          <Group title={t.appearance} hint={t.appearanceAbout}>
             <Row Icon={Languages} title={t.appLanguage} hint={t.appLanguageHint} control="set-language">
               <select id="set-language" value={locale} onChange={(e) => onLocale(e.target.value as Locale)}>
                 <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
                 <option value="en" lang="en">English</option>
               </select>
             </Row>
-          </div>
+          </Group>
         </div>
       </main>
       {signingIn && (
@@ -99,8 +95,20 @@ export default function Settings({ t, locale, onLocale, canLogin, account, onAcc
   );
 }
 
-function Row({ Icon, image, title, hint, extra, control, children }: {
-  Icon: LucideIcon; image?: string; title: string; hint: string; extra?: ReactNode; control?: string; children: ReactNode;
+function Group({ title, hint, className = "", children }: { title: string; hint: string; className?: string; children: ReactNode }) {
+  return (
+    <section>
+      <div>
+        <h2>{title}</h2>
+        <p className="hint">{hint}</p>
+      </div>
+      <div className={`card ${className}`}>{children}</div>
+    </section>
+  );
+}
+
+function Row({ Icon, image, title, hint, control, children }: {
+  Icon: LucideIcon; image?: string; title: ReactNode; hint: string; control?: string; children?: ReactNode;
 }) {
   return (
     <div className="setting">
@@ -108,7 +116,6 @@ function Row({ Icon, image, title, hint, extra, control, children }: {
       <div>
         {control ? <label htmlFor={control}>{title}</label> : <h3>{title}</h3>}
         <p className="meta">{hint}</p>
-        {extra}
       </div>
       {children}
     </div>

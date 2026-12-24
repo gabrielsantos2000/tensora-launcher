@@ -104,6 +104,7 @@ Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs
 - As edições ficam em `apps/desktop/src/editions/` e vão junto com o app. `news/collect.mjs` reúne as candidatas e `news/check.mjs` confere a edição.
 - Site que recusa leitura automática entra só com o que o próprio feed informa.
 - F3.5 Exibir um link para doações.
+- F3.6 Comparar no assistente os projetos encontrados e responder "qual é o melhor para mim?". O agente passaria a ler descrições de repositórios, que são conteúdo não confiável: começar só pelo Claude Code, que roda com todas as ferramentas desligadas.
 
 MCP fica fora do MVP porque cada servidor pede comando, variáveis e chaves próprias, e o formato de configuração muda entre os agentes.
 

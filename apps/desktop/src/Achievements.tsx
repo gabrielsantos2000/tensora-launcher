@@ -3,12 +3,16 @@ import { Badge, LevelBadge } from "./Badge";
 import type { Locale, Messages } from "./i18n";
 import type { Progress } from "./progress";
 
+const GAIN_ICONS = { open: FolderCode, language: Languages, extension: Bot };
+
 export default function Achievements({ progress, t, locale }: {
   progress: Progress | null; t: Messages; locale: Locale;
 }) {
   if (!progress) return <div className="view" aria-busy />;
   const number = (n: number) => n.toLocaleString(locale);
   const date = (s: number) => new Date(s * 1000).toLocaleDateString(locale);
+  const time = (s: number) => new Date(s * 1000).toLocaleTimeString(locale, { timeStyle: "short" });
+  const days = Object.entries(Object.groupBy(progress.recent, (e) => dayLabel(e.at, locale)));
   const unlocked = progress.achievements.filter((a) => a.unlockedAt !== null).length;
   const ways = [
     { Icon: FolderCode, text: t.wayOpen, xp: 50, limit: t.perDay },
@@ -76,18 +80,41 @@ export default function Achievements({ progress, t, locale }: {
         {progress.recent.length > 0 && (
           <>
             <div className="section-title"><h2>{t.recentXp}</h2></div>
-            <ul className="recent">
-              {progress.recent.map((e) => (
-                <li key={e.kind + e.origin}>
-                  <span>{t.gains[e.kind]} <strong>{e.origin}</strong></span>
-                  <span className="meta">{date(e.at)}</span>
-                  <strong>+{e.points} XP</strong>
-                </li>
+            <div className="recent">
+              {days.map(([day, gains]) => (
+                <section key={day}>
+                  <h3>{day}</h3>
+                  <ul>
+                    {gains?.map((e) => {
+                      const Icon = GAIN_ICONS[e.kind];
+                      return (
+                        <li key={e.kind + e.origin + e.at} className="card">
+                          {e.kind === "open"
+                            ? <img className="setting-icon" src={`https://github.com/${e.origin.split("/")[0]}.png?size=96`} alt="" loading="lazy" />
+                            : <span className="setting-icon"><Icon aria-hidden /></span>}
+                          <div>
+                            <strong title={e.origin}>{e.origin}</strong>
+                            <p className="meta">{t.gains[e.kind]} · {time(e.at)}</p>
+                          </div>
+                          <span className="xp">+{e.points} XP</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           </>
         )}
       </main>
     </div>
   );
+}
+
+/** "hoje", "ontem" ou a data por extenso. */
+function dayLabel(at: number, locale: Locale) {
+  const day = new Date(at * 1000);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(day).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days === 0 || days === 1) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-days, "day");
+  return day.toLocaleDateString(locale, { dateStyle: "long" });
 }

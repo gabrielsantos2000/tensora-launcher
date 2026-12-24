@@ -1,6 +1,8 @@
 import { ArrowRight, Flame, Search, Star, TrendingUp } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { EMPTY_SEARCH, searchRepos, toAppError, type AppError, type Repo, type SearchParams } from "./api";
+import planet from "./brand/planet.svg?url&no-inline";
+import DotArt from "./DotArt";
 import { describe, type Locale, type Messages } from "./i18n";
 import RepoCard from "./RepoCard";
 
@@ -53,7 +55,7 @@ export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
     <div className="view" hidden={hidden}>
       <main>
         <section className="hero">
-          <Planet />
+          <div className="planet"><DotArt src={planet} /></div>
           <h1>Explore beyond the code.</h1>
           <p>{t.tagline}</p>
           <form onSubmit={submit} role="search">
@@ -96,31 +98,5 @@ export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
         </ul>
       </main>
     </div>
-  );
-}
-
-function Planet() {
-  return (
-    <svg className="planet" viewBox="0 0 520 320" aria-hidden>
-      <defs>
-        <radialGradient id="planet-body" cx="0.22" cy="0.2" r="0.85">
-          <stop offset="0" stopColor="var(--brand-primary)" />
-          <stop offset="0.45" stopColor="var(--brand-soft)" />
-          <stop offset="1" stopColor="var(--bg-primary)" />
-        </radialGradient>
-        <linearGradient id="planet-ring">
-          <stop offset="0" stopColor="var(--brand-light)" />
-          <stop offset="1" stopColor="var(--brand-soft)" />
-        </linearGradient>
-        <clipPath id="planet-front"><path d="M0 190 520 90V320H0Z" /></clipPath>
-      </defs>
-      <g fill="none" stroke="url(#planet-ring)" transform="rotate(-11 330 170)">
-        <ellipse cx="330" cy="170" rx="250" ry="52" strokeWidth="3" />
-      </g>
-      <circle cx="330" cy="170" r="138" fill="url(#planet-body)" />
-      <g clipPath="url(#planet-front)">
-        <ellipse cx="330" cy="170" rx="250" ry="52" fill="none" stroke="url(#planet-ring)" strokeWidth="5" transform="rotate(-11 330 170)" />
-      </g>
-    </svg>
   );
 }
