@@ -14,6 +14,7 @@ use tensora_domain::{
 
 const CONTRIBUTORS: usize = 8;
 const PROFILE_REPOS: u32 = 12;
+const MAX_NEWS_FILE: usize = 2 * 1024 * 1024;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -40,6 +41,8 @@ pub struct Config {
     pub client_id: String,
     pub api: String,
     pub web: String,
+    /// Pasta pública das edições de notícias. Vazio desliga a busca.
+    pub news: String,
 }
 
 impl Config {
@@ -48,6 +51,7 @@ impl Config {
             client_id: client_id.to_owned(),
             api: "https://api.github.com".into(),
             web: "https://github.com".into(),
+            news: String::new(),
         }
     }
 }
@@ -192,6 +196,31 @@ impl GithubClient {
         Ok(Fetched::Modified {
             value: details(languages?, contributors?, release?),
             etag: None,
+        })
+    }
+
+    /// Um arquivo público de notícias. Não usa a conta da pessoa.
+    pub async fn news(&self, file: &str, etag: Option<&str>) -> Result<Fetched<String>, ApiError> {
+        if self.config.news.is_empty() {
+            return Err(ApiError::Offline);
+        }
+        let request = self.http.get(format!("{}/{file}", self.config.news));
+        let Some((mut response, etag)) = send(request, etag).await? else {
+            return Ok(Fetched::NotModified);
+        };
+        if response.status() == StatusCode::NOT_FOUND {
+            return Err(ApiError::Unexpected("404".into()));
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|_| ApiError::Offline)? {
+            body.extend_from_slice(&chunk);
+            if body.len() > MAX_NEWS_FILE {
+                return Err(ApiError::Unexpected("arquivo grande demais".into()));
+            }
+        }
+        Ok(Fetched::Modified {
+            value: String::from_utf8(body).map_err(|e| ApiError::Unexpected(e.to_string()))?,
+            etag,
         })
     }
 

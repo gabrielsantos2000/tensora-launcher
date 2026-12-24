@@ -2,15 +2,17 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import type { Release, Repo } from "./api";
 import type { Locale, Messages } from "./i18n";
-import { editions, artOf } from "./newsData";
+import { artOf, type Edition } from "./newsData";
 import { notify, send, type NoticeTarget } from "./notices";
 import type { Reward } from "./progress";
 
 const idOf = (r: Release) => `${r.fullName}@${r.tag}`;
 
 /** Transforma o que acontece no app em avisos do Windows. */
-export function useNotices({ t, locale, releases, watching, rewards, avatarOf, onOpen }: {
+export function useNotices({ t, locale, edition, releases, watching, rewards, avatarOf, onOpen }: {
   t: Messages; locale: Locale; releases: Release[] | null;
+  /** A mais nova, depois da primeira consulta. */
+  edition: Edition | null;
   /** A pessoa já está olhando a lista de versões. */
   watching: boolean;
   rewards: Reward[]; avatarOf: (fullName: string) => string | undefined; onOpen: (target: NoticeTarget) => void;
@@ -75,17 +77,17 @@ export function useNotices({ t, locale, releases, watching, rewards, avatarOf, o
     }
   }, [rewards]);
 
-  // As edições chegam com as atualizações do app. A que já veio na instalação não é novidade.
+  // Na primeira abertura, a edição do dia não é novidade: a pessoa acabou de chegar.
   useEffect(() => {
-    const [edition] = editions;
+    if (!edition) return;
     const told = localStorage.getItem("noticedEdition");
     localStorage.setItem("noticedEdition", edition.to);
     if (!told || told >= edition.to) return;
     const lead = edition.items.find((n) => n.highlight) ?? edition.items[0];
     notify("news", {
-      kicker: t.weekNews, title: lead.title[locale], close: t.close, art: artOf(lead),
+      kicker: t.latestNews, title: lead.title[locale], close: t.close, art: artOf(lead),
     }, { screen: "article", id: lead.id });
-  }, []);
+  }, [edition?.to]);
 
   return {
     cloned(repo: Repo, failed: boolean) {

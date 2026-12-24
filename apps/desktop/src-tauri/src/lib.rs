@@ -12,9 +12,9 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus, Model};
 use tensora_core::{
-    AccountView, Answer, AppError, ChatTurn, ChatView, CloneRequest, EditorChoice, Explanation,
-    Extension, FavoritesView, InstalledPluginView, Launcher, LibraryItem, LoginCode, Paths,
-    PlanView, ProgressView, ReleaseFeed, Reward, SearchOutcome, SkillSource, Turn,
+    AccountView, Answer, AppError, ChatTurn, ChatView, CloneRequest, Edition, EditorChoice,
+    Explanation, Extension, FavoritesView, InstalledPluginView, Launcher, LibraryItem, LoginCode,
+    Paths, PlanView, ProgressView, ReleaseFeed, Reward, SearchOutcome, SkillSource, Turn,
 };
 use tensora_domain::{
     Account, CloneProgress, ExtensionHint, Profile, Repo, RepoDetails, SearchParams, UpdateStatus,
@@ -27,6 +27,8 @@ type Reply<T> = Result<T, AppError>;
 
 /// Client ID do OAuth App do Tensora. É público. Vazio, o login não aparece.
 const GITHUB_CLIENT_ID: &str = "Ov23liFHvIFdfkn5GknL";
+/// Onde as edições de notícias são publicadas. Vazio usa só a que vem com o app.
+const NEWS_URL: &str = "";
 /// Nome no cofre de senhas do sistema.
 const SECRETS: &str = "dev.tensora.desktop";
 
@@ -393,6 +395,12 @@ async fn set_in_collection(app: State<'_, App>, id: i64, full_name: String, on: 
     app.set_in_collection(id, &full_name, on).await
 }
 
+/// Edições de notícias. Sem `refresh`, só as que já estão guardadas.
+#[tauri::command]
+async fn get_editions(app: State<'_, App>, refresh: bool) -> Reply<Vec<Edition>> {
+    Ok(app.editions(refresh, now()).await)
+}
+
 #[tauri::command]
 async fn get_releases(app: State<'_, App>) -> Reply<ReleaseFeed> {
     app.releases().await
@@ -495,10 +503,12 @@ fn dev_override(_name: &str) -> Option<String> {
 
 fn github_config() -> Config {
     let mut config = Config::new(GITHUB_CLIENT_ID);
+    config.news = NEWS_URL.into();
     for (name, field) in [
         ("TENSORA_GITHUB_CLIENT_ID", &mut config.client_id),
         ("TENSORA_GITHUB_API", &mut config.api),
         ("TENSORA_GITHUB_WEB", &mut config.web),
+        ("TENSORA_NEWS_URL", &mut config.news),
     ] {
         if let Some(value) = dev_override(name) {
             *field = value;
@@ -635,6 +645,7 @@ pub fn run() {
             rename_collection,
             remove_collection,
             set_in_collection,
+            get_editions,
             get_releases,
             check_releases,
             mark_releases_seen,

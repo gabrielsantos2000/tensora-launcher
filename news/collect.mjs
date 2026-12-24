@@ -1,6 +1,10 @@
-// Junta as notícias da semana para quem vai escrever a edição.
-// Uso: node news/collect.mjs [dias] > candidatas.json
-const DAYS = Number(process.argv[2] ?? 7);
+// Junta as notícias recentes para quem vai escrever a edição, sem as que já saíram.
+// Uso: node news/collect.mjs [dias] [pasta de rascunhos] > candidatas.json
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const DAYS = Number(process.argv[2] ?? 1);
+const DIRS = [fileURLToPath(new URL("../apps/desktop/src/editions", import.meta.url)), process.argv[3]].filter(Boolean);
 const PER_SOURCE = 25;
 const SOURCES = {
   OpenAI: "https://openai.com/news/rss.xml",
@@ -58,7 +62,7 @@ async function read([source, feed]) {
     .slice(0, PER_SOURCE);
 }
 
-/** Repercussão: o que a comunidade mais votou na semana. */
+/** Repercussão: o que a comunidade mais votou no período. */
 async function hackerNews() {
   const filters = `points>150,created_at_i>${Math.floor(since / 1000)}`;
   const url = `https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=100&numericFilters=${encodeURIComponent(filters)}`;
@@ -72,4 +76,7 @@ const results = await Promise.allSettled(Object.entries(SOURCES).map(read));
 const failed = Object.keys(SOURCES).filter((_, i) => results[i].status === "rejected");
 if (failed.length) console.error(`Sem resposta: ${failed.join(", ")}`);
 const news = results.flatMap((r) => r.value ?? []).sort((a, b) => b.publishedAt - a.publishedAt);
-console.log(JSON.stringify({ news, hackerNews: await hackerNews().catch(() => []) }, null, 2));
+const used = new Set(DIRS.flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith(".json"))
+  .flatMap((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")).items.flatMap((n) => [n.url, ...(n.sources ?? []).map((s) => s.url)]))));
+const fresh = (n) => !used.has(n.url);
+console.log(JSON.stringify({ news: news.filter(fresh), hackerNews: (await hackerNews().catch(() => [])).filter(fresh) }, null, 2));

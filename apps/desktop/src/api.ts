@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Edition } from "./newsData";
 import type { AgentId } from "./skills";
 
 export interface SearchParams {
@@ -189,6 +190,8 @@ export interface Release {
 
 export interface ReleaseFeed { releases: Release[]; failure: AppError | null }
 
+/** Sem `refresh`, só as edições que já estão guardadas. */
+export const getEditions = (refresh: boolean) => invoke<Edition[]>("get_editions", { refresh });
 export const getReleases = () => invoke<ReleaseFeed>("get_releases");
 export const checkReleases = (force: boolean) => invoke<ReleaseFeed>("check_releases", { force });
 export const markReleasesSeen = () => invoke<void>("mark_releases_seen");

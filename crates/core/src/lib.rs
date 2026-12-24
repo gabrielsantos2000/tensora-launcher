@@ -8,6 +8,7 @@ mod error;
 mod extensions;
 mod favorites;
 mod library;
+mod news;
 mod plugins;
 mod progress;
 mod reading;
@@ -27,6 +28,7 @@ pub use extensions::{Extension, ExtensionState, Paths, PlanView, SkillSource};
 pub use favorites::{Collection, Favorite, FavoritesView};
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
+pub use news::Edition;
 pub use plugins::{InstalledPluginView, PluginState};
 pub use progress::{ProgressView, Reward};
 pub use reading::Explanation;
@@ -73,11 +75,22 @@ pub trait RepoApi: Send + Sync {
         etag: Option<&str>,
     ) -> impl Future<Output = Result<Fetched<Option<ReleaseNotes>>, ApiError>> + Send;
 
+    /// Um arquivo da pasta pública de notícias.
+    fn news(
+        &self,
+        file: &str,
+        etag: Option<&str>,
+    ) -> impl Future<Output = Result<Fetched<String>, ApiError>> + Send;
+
     /// Com conta, o limite de consultas é maior.
     fn signed_in(&self) -> bool;
 }
 
 impl RepoApi for GithubClient {
+    async fn news(&self, file: &str, etag: Option<&str>) -> Result<Fetched<String>, ApiError> {
+        GithubClient::news(self, file, etag).await
+    }
+
     async fn latest_release(
         &self,
         full_name: &str,
@@ -316,6 +329,26 @@ mod tests {
     }
 
     impl RepoApi for FakeApi {
+        /// Uma edição por dia; a de "2026-12-22-1" vem quebrada. Depois da primeira leitura
+        /// do índice, o servidor cai.
+        async fn news(&self, file: &str, _: Option<&str>) -> Result<Fetched<String>, ApiError> {
+            let mut etags = self.etags.lock().unwrap();
+            let first = !etags.iter().any(|e| e.as_deref() == Some("index.json"));
+            etags.push(Some(file.to_owned()));
+            let value = match file {
+                "index.json" if !first => return Err(ApiError::Offline),
+                "index.json" => {
+                    r#"{"editions":["2026-12-22-1","2026-12-23-2","2026-12-24-1"]}"#.into()
+                }
+                "editions/2026-12-22-1.json" => "{}".into(),
+                _ => crate::news::tests::edition(&file[9..19], &["a"]),
+            };
+            Ok(Fetched::Modified {
+                value,
+                etag: Some("e1".into()),
+            })
+        }
+
         /// "limite/x" simula o limite do GitHub; "vazio/x" não publica versões.
         async fn latest_release(
             &self,
@@ -407,6 +440,27 @@ mod tests {
             value,
             etag: Some("v1".into()),
         })
+    }
+
+    #[tokio::test]
+    async fn edicoes_ficam_guardadas_quando_a_internet_cai() {
+        let app = launcher(vec![]).await;
+        let dates = async |refresh, now| -> Vec<String> {
+            let editions = app.editions(refresh, now).await;
+            editions.into_iter().map(|e| e.to).collect()
+        };
+        let calls = || app.api.etags.lock().unwrap().len();
+        assert!(dates(false, 0).await.is_empty());
+        assert_eq!(calls(), 0);
+
+        // A edição quebrada fica de fora; as outras vêm da mais nova para a mais antiga.
+        assert_eq!(dates(true, 0).await, ["2026-12-24", "2026-12-23"]);
+        assert_eq!(calls(), 4);
+        assert_eq!(dates(false, 1).await.len(), 2);
+        assert_eq!(calls(), 4);
+        // Sem internet, só o índice e a que faltava são pedidos de novo.
+        assert_eq!(dates(true, FRESH_SECONDS).await.len(), 2);
+        assert_eq!(calls(), 6);
     }
 
     #[tokio::test]

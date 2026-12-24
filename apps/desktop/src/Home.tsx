@@ -5,7 +5,7 @@ import planet from "./brand/planet.svg?url&no-inline";
 import DotArt from "./DotArt";
 import HomeNews from "./HomeNews";
 import { describe, type Locale, type Messages } from "./i18n";
-import type { NewsItem } from "./newsData";
+import type { Edition, NewsItem } from "./newsData";
 import RepoCard from "./RepoCard";
 
 const SHOWN = 12;
@@ -26,11 +26,12 @@ interface Props {
   hidden: boolean;
   onOpen: (repo: Repo) => void;
   onSearch: (text: string) => void;
+  editions: Edition[];
   onNews: (item: NewsItem) => void;
   onAllNews: () => void;
 }
 
-export default function Home({ t, locale, hidden, onOpen, onSearch, onNews, onAllNews }: Props) {
+export default function Home({ editions, t, locale, hidden, onOpen, onSearch, onNews, onAllNews }: Props) {
   const [text, setText] = useState("");
   const [list, setList] = useState<List>("popular");
   const [found, setFound] = useState<Partial<Record<List, Repo[]>>>({});
@@ -72,7 +73,7 @@ export default function Home({ t, locale, hidden, onOpen, onSearch, onNews, onAl
           </form>
         </section>
 
-        <HomeNews t={t} locale={locale} onOpen={onNews} onAll={onAllNews} />
+        <HomeNews editions={editions} t={t} locale={locale} onOpen={onNews} onAll={onAllNews} />
 
         <div className="segments home-lists" role="group" aria-label={t.projects}>
           {(Object.keys(LISTS) as List[]).map((id) => {

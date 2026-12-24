@@ -14,7 +14,7 @@ import Home from "./Home";
 import { describe, initialLocale, messages, type Locale } from "./i18n";
 import Library, { type Shelf } from "./Library";
 import News from "./News";
-import { editions, type NewsItem } from "./newsData";
+import { latestItems, type NewsItem } from "./newsData";
 import type { NoticeTarget } from "./notices";
 import NewsPage from "./NewsPage";
 import { useProgress } from "./progress";
@@ -25,6 +25,7 @@ import Settings from "./Settings";
 import { useClones } from "./useClones";
 import { FavoritesContext, useFavorites } from "./useFavorites";
 import { useNotices } from "./useNotices";
+import { useEditions } from "./useEditions";
 import { useReleases } from "./useReleases";
 import { syncTray } from "./tray";
 
@@ -44,10 +45,11 @@ export default function App() {
   const { progress, rewards, dismiss } = useProgress();
   const favorites = useFavorites();
   const releases = useReleases();
+  const { editions, ready } = useEditions();
   const [shelf, setShelf] = useState<Shelf>({ section: "cloned", collection: null });
   const t = messages[locale];
   const notices = useNotices({
-    t, locale, releases: releases.releases, rewards, onOpen: openNotice,
+    t, locale, edition: ready ? editions[0] : null, releases: releases.releases, rewards, onOpen: openNotice,
     watching: tab === "library" && shelf.section === "releases" && !repo,
     avatarOf: (fullName) => favorites.find(fullName)?.repo.avatarUrl,
   });
@@ -93,7 +95,7 @@ export default function App() {
       setShelf((s) => ({ ...s, section: "releases" }));
     } else if (target.screen === "article") {
       go("news");
-      setArticle(editions[0].items.find((n) => n.id === target.id) ?? null);
+      setArticle(latestItems(editions).find((n) => n.id === target.id) ?? null);
     } else {
       go(target.screen);
     }
@@ -167,7 +169,7 @@ export default function App() {
         {openFailed && <p className="notice toast" role="alert">{t.openFailed}</p>}
         {favorites.error && <p className="notice toast" role="alert">{describe(favorites.error, t, locale)}</p>}
         {/* Início e Catálogo continuam montados para preservar a busca e a rolagem ao voltar. */}
-        <Home t={t} locale={locale} hidden={tab !== "home" || repo !== null || article !== null} onOpen={setRepo}
+        <Home editions={editions} t={t} locale={locale} hidden={tab !== "home" || repo !== null || article !== null} onOpen={setRepo}
           onNews={setArticle} onAllNews={() => go("news")}
           onSearch={(text) => (text ? search({ text }) : go("catalog"))} />
         <Discover t={t} locale={locale} hidden={tab !== "catalog" || repo !== null} onOpen={setRepo} request={request} />
@@ -179,9 +181,9 @@ export default function App() {
         {tab === "agents" && !repo && <Agents t={t} locale={locale} />}
         {tab === "achievements" && !repo && <Achievements progress={progress} t={t} locale={locale} />}
         {/* Depois de aberta, a lista continua montada para preservar os filtros e a rolagem. */}
-        {newsOpened && <News t={t} locale={locale} hidden={tab !== "news" || repo !== null || article !== null}
+        {newsOpened && <News editions={editions} t={t} locale={locale} hidden={tab !== "news" || repo !== null || article !== null}
           onOpen={setArticle} onLink={openLink} />}
-        {article && !repo && <NewsPage key={article.id} item={article} t={t} locale={locale}
+        {article && !repo && <NewsPage key={article.id} item={article} editions={editions} t={t} locale={locale}
           onBack={() => setArticle(null)} onOpen={setArticle} onRepo={setRepo} onLink={openLink} />}
         {tab === "settings" && !repo && <Settings t={t} locale={locale} onLocale={setLocale}
           canLogin={available} account={account} onAccount={setAccount} onLink={openLink} />}

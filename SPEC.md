@@ -103,16 +103,19 @@ Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs
 ### Fase 3: Conteúdo
 
 - F3.1 Configurar servidores MCP nos três agentes.
-- F3.2 Exibir notícias de IA como uma newsletter semanal, em pt-BR e en.
+- F3.2 Exibir notícias de IA em edições diárias, em pt-BR e en, com 3 a 5 notícias (até 6). Em dia fraco, menos.
 - F3.3 Cada notícia tem título, resumo próprio, fonte e link para a íntegra. O texto original não é copiado.
-- F3.4 Uma pessoa aprova cada edição antes de publicar.
-- Relevância decide a seleção: impacto em quem programa, repercussão e número de fontes. Nenhuma empresa domina a edição: até 3 manchetes por empresa, e só 1 entre os 3 destaques.
-- O Início mostra os destaques da última edição logo abaixo do topo: uma notícia grande e três menores.
+- F3.4 Uma pessoa aprova cada edição antes de publicar. Sem aprovação, o app continua com a anterior.
+- Relevância decide a seleção: impacto em quem programa, repercussão e número de fontes. Nenhuma empresa domina a edição: até 2 manchetes por empresa e 1 destaque por edição.
+- O Início mostra as últimas notícias logo abaixo do topo: uma grande e três menores. Em edição curta, os dias anteriores completam.
 - Notícias é o segundo item do menu, com o selo "Nova" até a edição ser aberta.
-- Filtrar as notícias por tema e por fonte.
+- Trocar de dia no topo da tela e filtrar por tema e por fonte, em todos os dias.
 - O cartão abre a página da notícia, com ilustração, resumo, texto completo próprio (3 ou mais parágrafos por idioma), outras fontes consultadas, "Ler na íntegra" e outras 3 notícias da edição, primeiro as do mesmo tema. Curtidas e comentários entram nela na fase 2.
 - Cada notícia tem uma ilustração própria em `editions/art/<id>.svg` (320 × 180, fundo transparente, sem logos de terceiros). O app a desenha em pontos.
-- As edições ficam em `apps/desktop/src/editions/` e vão junto com o app. `news/collect.mjs` reúne as candidatas e `news/check.mjs` confere a edição.
+- O app busca as edições na branch `noticias` deste repositório (`NEWS_URL`, em `lib.rs`) ao abrir e a cada hora, sem usar a conta da pessoa. Guarda as 14 mais novas para ler sem internet.
+- A pasta tem um `index.json` e um arquivo por edição, que nunca muda: correção sai com outro número, e o que sai do índice some do app. O conteúdo é validado no núcleo; notícia que a versão do app não entende fica de fora.
+- Quando a comunidade tiver servidor, ele pode entregar os mesmos arquivos e ganhar um painel para publicar.
+- Uma edição vai junto com o app, para a primeira abertura sem internet. O passo a passo está em [news/REDACAO.md](news/REDACAO.md).
 - Site que recusa leitura automática entra só com o que o próprio feed informa.
 - F3.5 Exibir um link para doações.
 - F3.6 Comparar no assistente os projetos encontrados e responder "qual é o melhor para mim?". O agente passaria a ler descrições de repositórios, que são conteúdo não confiável: valem as mesmas regras de F1.23.
@@ -171,7 +174,7 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - O clique traz a janela para a frente e abre o projeto, a notícia, as conquistas ou as novidades.
 - Clonagem e conquistas só avisam com a janela em segundo plano: com ela em uso, o próprio app já mostra.
 - Cada versão avisa uma vez. Duas ou mais na mesma verificação viram um aviso só. A primeira versão conhecida não avisa.
-- Uma edição de notícias avisa na primeira abertura depois da atualização que a trouxe. A que veio na instalação não avisa.
+- Uma edição de notícias avisa quando chega. Na primeira abertura do app, não avisa.
 - Só funcionam com o app aberto, minimizado ou na bandeja. Cada tipo pode ser desligado nos Ajustes.
 - As imagens passam pelo disco porque o Windows exige arquivo, e são apagadas depois de três dias.
 
