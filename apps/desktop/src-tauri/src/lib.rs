@@ -29,7 +29,7 @@ type Reply<T> = Result<T, AppError>;
 const GITHUB_CLIENT_ID: &str = "Ov23liFHvIFdfkn5GknL";
 /// Onde as edições de notícias são publicadas. Vazio usa só a que vem com o app.
 const NEWS_URL: &str =
-    "https://raw.githubusercontent.com/gabrielsantos2000/tensora-laucher/noticias";
+    "https://raw.githubusercontent.com/gabrielsantos2000/tensora-launcher/noticias";
 /// Nome no cofre de senhas do sistema.
 const SECRETS: &str = "dev.tensora.desktop";
 

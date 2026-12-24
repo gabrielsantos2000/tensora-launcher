@@ -10,7 +10,7 @@ import { NOTICE_KINDS, noticePrefs, saveNoticePrefs, send, type NoticeKind } fro
 import { saveTray, trayOn } from "./tray";
 import { useTools } from "./useTools";
 
-const SOURCE = "https://github.com/gabrielsantos2000/tensora-laucher";
+const SOURCE = "https://github.com/gabrielsantos2000/tensora-launcher";
 
 export default function Settings({ t, locale, onLocale, canLogin, account, onAccount, onLink }: {
   t: Messages; locale: Locale; onLocale: (locale: Locale) => void;

@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Imagens do README. Gere os PNGs com design/readme/build.ps1. -->
+<style>
+  body { margin: 0; background: transparent; overflow: hidden; }
+  canvas { position: absolute; left: 0; }
+  #banner { top: 0; background: #050505; border-radius: 28px; }
+</style>
+<canvas id="banner" width="1280" height="420"></canvas>
+<script>
+  const BRAND = "../../apps/desktop/src/brand/";
+  const load = async (path) => { const image = new Image(); image.src = BRAND + path; await image.decode(); return image; };
+
+  /** O mesmo desenho em pontos de dots.ts. `paint` desenha a amostra, um pixel por ponto. */
+  function dots(target, cols, rows, cell, paint) {
+    const sample = Object.assign(document.createElement("canvas"), { width: cols, height: rows }).getContext("2d");
+    paint(sample);
+    const { data } = sample.getImageData(0, 0, cols, rows);
+    for (let i = 0; i < cols * rows; i++) {
+      const [r, g, b, a] = data.subarray(i * 4, i * 4 + 4);
+      const light = (Math.max(r, g, b) / 255) * (a / 255);
+      if (light < 0.05) continue;
+      target.fillStyle = `rgb(${r} ${g} ${b} / ${a / 255})`;
+      target.beginPath();
+      target.arc(((i % cols) + 0.5) * cell, (Math.floor(i / cols) + 0.5) * cell, cell * (0.18 + 0.28 * light), 0, 2 * Math.PI);
+      target.fill();
+    }
+  }
+
+  onload = async () => {
+    const [planet, wordmark, mark] = await Promise.all(["planet.svg", "wordmark.svg", "mark.svg"].map(load));
+    dots(banner.getContext("2d"), 256, 84, 5, (sample) => {
+      sample.globalAlpha = 0.9;
+      sample.drawImage(planet, 110, -22, 228, 128);
+      sample.globalAlpha = 1;
+      sample.drawImage(wordmark, 18, 44, 140, 16);
+    });
+    banner.getContext("2d").drawImage(mark, 86, 88, 150, 100);
+
+    let top = 440;
+    for (const path of ["notices/release.svg", "notices/clone.svg", "notices/achievement.svg"]) {
+      const image = await load(path);
+      const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
+      canvas.style.top = `${top}px`;
+      document.body.append(canvas);
+      dots(canvas.getContext("2d"), 64, 36, 5, (sample) => sample.drawImage(image, 0, 0, 64, 36));
+      top += 200;
+    }
+  };
+</script>
