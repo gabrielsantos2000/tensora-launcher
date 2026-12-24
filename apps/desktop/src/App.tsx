@@ -14,7 +14,7 @@ import Home from "./Home";
 import { describe, initialLocale, messages, type Locale } from "./i18n";
 import Library, { type Shelf } from "./Library";
 import News from "./News";
-import type { NewsItem } from "./newsData";
+import { editions, type NewsItem } from "./newsData";
 import NewsPage from "./NewsPage";
 import { useProgress } from "./progress";
 import Profile from "./Profile";
@@ -33,6 +33,7 @@ export default function App() {
   const [repo, setRepo] = useState<Repo | null>(null);
   const [article, setArticle] = useState<NewsItem | null>(null);
   const [newsOpened, setNewsOpened] = useState(false);
+  const [newsSeen, setNewsSeen] = useState(() => localStorage.getItem("newsSeen"));
   const [chat, setChat] = useState(() => localStorage.getItem("assistant") === "open");
   const [request, setRequest] = useState<Partial<SearchParams> | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
@@ -67,7 +68,11 @@ export default function App() {
     setArticle(null);
     // Quem vê o contador e clica quer as novidades.
     if (next === "library" && releases.unseen > 0) setShelf((s) => ({ ...s, section: "releases" }));
-    if (next === "news") setNewsOpened(true);
+    if (next === "news") {
+      setNewsOpened(true);
+      localStorage.setItem("newsSeen", editions[0].to);
+      setNewsSeen(editions[0].to);
+    }
   }
 
   function search(params: Partial<SearchParams>) {
@@ -83,11 +88,11 @@ export default function App() {
   const running = Object.values(clones).filter((c) => c.status === "running").length;
   const items = [
     { id: "home", label: t.home, Icon: House },
+    { id: "news", label: t.news, Icon: Newspaper },
     { id: "catalog", label: t.title, Icon: LayoutGrid },
     { id: "library", label: t.library, Icon: BookMarked },
     { id: "agents", label: t.agents, Icon: Bot },
     { id: "achievements", label: t.achievements, Icon: Trophy },
-    { id: "news", label: t.news, Icon: Newspaper },
     { id: "settings", label: t.settings, Icon: Gear },
   ] as const;
 
@@ -103,6 +108,7 @@ export default function App() {
           {items.map(({ id, label, Icon }) => (
             <button key={id} type="button" title={label} aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}>
               <Icon aria-hidden /> <span>{label}</span>
+              {id === "news" && newsSeen !== editions[0].to && <b className="unseen">{t.newRelease}</b>}
               {id === "library" && releases.unseen > 0 && <b className="unseen" aria-label={`${t.releases}: ${releases.unseen}`}>{releases.unseen}</b>}
             </button>
           ))}
@@ -137,7 +143,8 @@ export default function App() {
         {openFailed && <p className="notice toast" role="alert">{t.openFailed}</p>}
         {favorites.error && <p className="notice toast" role="alert">{describe(favorites.error, t, locale)}</p>}
         {/* Início e Catálogo continuam montados para preservar a busca e a rolagem ao voltar. */}
-        <Home t={t} locale={locale} hidden={tab !== "home" || repo !== null} onOpen={setRepo}
+        <Home t={t} locale={locale} hidden={tab !== "home" || repo !== null || article !== null} onOpen={setRepo}
+          onNews={setArticle} onAllNews={() => go("news")}
           onSearch={(text) => (text ? search({ text }) : go("catalog"))} />
         <Discover t={t} locale={locale} hidden={tab !== "catalog" || repo !== null} onOpen={setRepo} request={request} />
         {repo && (

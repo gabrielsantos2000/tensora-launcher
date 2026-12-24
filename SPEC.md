@@ -105,6 +105,8 @@ Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs
 - F3.3 Cada notícia tem título, resumo próprio, fonte e link para a íntegra. O texto original não é copiado.
 - F3.4 Uma pessoa aprova cada edição antes de publicar.
 - Relevância decide a seleção: impacto em quem programa, repercussão e número de fontes. Nenhuma empresa domina a edição: até 3 manchetes por empresa, e só 1 entre os 3 destaques.
+- O Início mostra os destaques da última edição logo abaixo do topo: uma notícia grande e três menores.
+- Notícias é o segundo item do menu, com o selo "Nova" até a edição ser aberta.
 - Filtrar as notícias por tema e por fonte.
 - O cartão abre a página da notícia, com ilustração, resumo, texto completo próprio (3 ou mais parágrafos por idioma), outras fontes consultadas, "Ler na íntegra" e outras 3 notícias da edição, primeiro as do mesmo tema. Curtidas e comentários entram nela na fase 2.
 - Cada notícia tem uma ilustração própria em `editions/art/<id>.svg` (320 × 180, fundo transparente, sem logos de terceiros). O app a desenha em pontos.

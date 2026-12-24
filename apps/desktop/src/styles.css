@@ -102,7 +102,7 @@ select:hover:not(:disabled) { border-color: var(--text-muted); }
 
 /* Início */
 .hero {
-  position: relative; overflow: hidden; margin: 24px 0 32px; padding: 56px 40px; min-height: 320px;
+  position: relative; overflow: hidden; margin: 24px 0 28px; padding: 32px 40px; min-height: 270px;
   background: linear-gradient(110deg, var(--bg-surface), var(--bg-primary)); border: 1px solid var(--border-default); border-radius: var(--radius-large);
 }
 .hero > :not(.planet) { position: relative; }
@@ -110,7 +110,7 @@ select:hover:not(:disabled) { border-color: var(--text-muted); }
 .hero p { margin: 14px 0 26px; font-size: 16px; color: var(--text-secondary); max-width: 25em; text-wrap: balance; }
 .hero form { max-width: 520px; flex-wrap: nowrap; }
 .hero .search { flex: 1; }
-.planet { position: absolute; right: 0; top: 50%; width: 640px; transform: translateY(-50%); }
+.planet { position: absolute; right: 0; top: 50%; width: 560px; transform: translateY(-50%); }
 .planet .dot-art { background: none; }
 @container content (max-width: 1000px) { .planet { right: -90px; } }
 @container content (max-width: 760px) { .planet { right: -230px; } }
@@ -580,3 +580,22 @@ svg.verified { position: relative; z-index: 1; width: 15px; height: 15px; vertic
 .title .facts .verified { color: var(--brand-light); font-weight: 600; }
 .verified path:first-of-type { fill: var(--brand-light); }
 .verified path:last-of-type { stroke: var(--on-action); stroke-width: 2.5; }
+
+/* Notícias no Início */
+.home-news { margin-bottom: 36px; }
+.front-page { display: grid; gap: 14px; }
+.front-page ul { display: grid; gap: 14px; }
+.front-page h3 { text-wrap: balance; }
+.lead-news { min-height: 320px; justify-content: flex-end; overflow: hidden; background: #000; }
+.lead-news .dot-art { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+/* Sem posição própria: assim o link cobre o cartão inteiro, e não só o texto. */
+.lead-news > div { z-index: 1; margin: -18px; padding: 90px 24px 22px; display: grid; gap: 8px; background: linear-gradient(transparent, rgb(0 0 0 / 0.9) 45%); }
+.lead-news > div, .side-news > div { min-width: 0; }
+.lead-news h3 { font-size: 26px; line-height: 1.2; }
+.lead-news .description { -webkit-line-clamp: 2; max-width: 70ch; }
+.lead-news .meta { color: var(--brand-light); }
+.side-news { flex-direction: row; align-items: center; gap: 14px; padding: 12px; }
+.side-news .dot-art { flex: none; width: 112px; border-radius: var(--radius); }
+.side-news h3 { margin-top: 4px; font-size: 15px; line-height: 1.35; }
+@container content (min-width: 760px) { .front-page { grid-template-columns: 1.7fr 1fr; } }
+.side-news .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

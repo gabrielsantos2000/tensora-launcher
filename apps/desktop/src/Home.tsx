@@ -3,7 +3,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { EMPTY_SEARCH, searchRepos, toAppError, type AppError, type Repo, type SearchParams } from "./api";
 import planet from "./brand/planet.svg?url&no-inline";
 import DotArt from "./DotArt";
+import HomeNews from "./HomeNews";
 import { describe, type Locale, type Messages } from "./i18n";
+import type { NewsItem } from "./newsData";
 import RepoCard from "./RepoCard";
 
 const SHOWN = 12;
@@ -24,9 +26,11 @@ interface Props {
   hidden: boolean;
   onOpen: (repo: Repo) => void;
   onSearch: (text: string) => void;
+  onNews: (item: NewsItem) => void;
+  onAllNews: () => void;
 }
 
-export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
+export default function Home({ t, locale, hidden, onOpen, onSearch, onNews, onAllNews }: Props) {
   const [text, setText] = useState("");
   const [list, setList] = useState<List>("popular");
   const [found, setFound] = useState<Partial<Record<List, Repo[]>>>({});
@@ -67,6 +71,8 @@ export default function Home({ t, locale, hidden, onOpen, onSearch }: Props) {
             <button type="submit" className="primary">{t.search}</button>
           </form>
         </section>
+
+        <HomeNews t={t} locale={locale} onOpen={onNews} onAll={onAllNews} />
 
         <div className="segments home-lists" role="group" aria-label={t.projects}>
           {(Object.keys(LISTS) as List[]).map((id) => {
