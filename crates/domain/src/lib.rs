@@ -116,6 +116,16 @@ pub struct Release {
     pub published_at: Option<String>,
 }
 
+/// Última versão publicada, com o texto dela em HTML.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReleaseNotes {
+    pub tag: String,
+    pub title: Option<String>,
+    pub url: String,
+    pub notes: String,
+    pub published_at: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResults {

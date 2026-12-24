@@ -78,6 +78,12 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F1.17 Avisar sobre commits novos. Atualizar só se não houver alterações locais.
 - F1.18 Remover da biblioteca e, em opção separada com confirmação, mover os arquivos para a Lixeira.
 
+**Favoritos e novidades**
+- F1.20 Favoritar um projeto pelo coração do cartão ou da página, sem clonar. Fica só neste computador e abre sem internet.
+- F1.21 Organizar favoritos em coleções. Um projeto pode estar em várias. Excluir a coleção não tira os favoritos, e favoritar de novo devolve o projeto às coleções dele.
+- F1.22 Novidades: a última versão estável de cada projeto clonado ou favorito, com contador no menu. A primeira versão conhecida é só o ponto de partida e não conta como nova.
+- F1.23 "Me explique este projeto" e "Resumir" uma versão, pelo agente que a pessoa escolher, em pt-BR ou en.
+
 ### Fase 2: Comunidade
 
 Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs/COMUNIDADE.md).
@@ -104,7 +110,7 @@ Escopo da primeira versão, moderação e privacidade: [docs/COMUNIDADE.md](docs
 - As edições ficam em `apps/desktop/src/editions/` e vão junto com o app. `news/collect.mjs` reúne as candidatas e `news/check.mjs` confere a edição.
 - Site que recusa leitura automática entra só com o que o próprio feed informa.
 - F3.5 Exibir um link para doações.
-- F3.6 Comparar no assistente os projetos encontrados e responder "qual é o melhor para mim?". O agente passaria a ler descrições de repositórios, que são conteúdo não confiável: começar só pelo Claude Code, que roda com todas as ferramentas desligadas.
+- F3.6 Comparar no assistente os projetos encontrados e responder "qual é o melhor para mim?". O agente passaria a ler descrições de repositórios, que são conteúdo não confiável: valem as mesmas regras de F1.23.
 
 MCP fica fora do MVP porque cada servidor pede comando, variáveis e chaves próprias, e o formato de configuração muda entre os agentes.
 
@@ -145,6 +151,12 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - A página do repositório usa 5 chamadas à API do GitHub, que aceita 60 por hora sem conta e 5.000 com conta. As respostas ficam guardadas por 6 horas.
 - README longo aparece recolhido, com "Mostrar mais".
 - Projetos similares são os mais populares com o mesmo tópico e linguagem, a partir de 100 estrelas.
+
+### Novidades
+
+- Consulta ao abrir o app e a cada hora. Cada projeto é consultado no máximo a cada 6 horas; "Verificar agora" reduz para 5 minutos.
+- Por rodada, até 20 projetos sem conta e 100 com conta, os mais atrasados primeiro. Ao atingir o limite do GitHub, a rodada para e o app mostra o que já tinha.
+- Só aparecem projetos que publicam versões no GitHub. Pré-lançamentos ficam de fora.
 
 ### Listas do Início
 
@@ -271,6 +283,7 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 - Caminhos vindos do repositório são validados: nada de `..`, caminhos absolutos ou links simbólicos para fora da pasta da skill.
 - No assistente, o agente roda sem ferramentas, em uma pasta própria do Tensora, e recebe só a conversa. Os resultados do GitHub não voltam para ele, porque descrição de repositório é conteúdo não confiável. O login é o do próprio agente: o Tensora não lê nem guarda credenciais dele.
 - Clonar não executa hooks nem scripts do repositório.
+- Explicar um projeto e resumir uma versão fazem o agente ler texto de terceiros. Vale para Claude Code, Codex e OpenCode, sempre com as ferramentas desligadas: `--tools ""` no primeiro; terminal, busca, conectores e plugins desativados, com sandbox de leitura, no segundo; um agente próprio com todas as permissões negadas no terceiro. O texto vai como dado em JSON, a resposta vira campos de texto puro, e trechos com endereço de site são descartados. A resposta fica guardada por 30 dias para não gastar a conta de novo.
 - Abrir o projeto em um agente ou editor passa a valer as regras de confiança dessa ferramenta.
 - O README é conteúdo não confiável: HTML sanitizado, sem scripts, com CSP restritiva e links abertos no navegador.
 - Permissões do Tauri limitadas ao mínimo por janela.

@@ -1,4 +1,4 @@
-import { Bot, FolderCode, Languages, Sparkles } from "lucide-react";
+import { Bot, FolderCode, Languages, Target } from "lucide-react";
 import { Badge, LevelBadge } from "./Badge";
 import type { Locale, Messages } from "./i18n";
 import type { Progress } from "./progress";
@@ -39,7 +39,7 @@ export default function Achievements({ progress, t, locale }: {
             </div>
           </section>
           <section className="card">
-            <h2 className="state"><Sparkles aria-hidden /> {t.howToEarn}</h2>
+            <h2 className="state"><Target aria-hidden /> {t.howToEarn}</h2>
             <ul className="ways">
               {ways.map(({ Icon, text, xp, limit }) => (
                 <li key={text}>

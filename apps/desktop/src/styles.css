@@ -540,3 +540,36 @@ img.setting-icon { object-fit: cover; }
 .ask-tools select:hover:not(:disabled) { background-color: var(--bg-elevated); border-color: transparent; }
 .ask-tools .icon { width: 32px; height: 32px; }
 .ask .hint { margin: 0; padding: 0 4px; font-size: 12px; }
+
+/* Favoritos */
+.card-tools { position: relative; z-index: 1; align-self: start; display: flex; margin: -6px -8px 0 0; }
+.card-tools .icon { width: 32px; height: 32px; }
+.heart[aria-pressed="true"] .lucide { color: var(--brand-light); fill: var(--brand-light); }
+.banner-top { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.shelf { width: fit-content; margin-bottom: 20px; }
+.collection-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; margin-bottom: 14px; }
+.chips button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand-primary); color: var(--text-primary); }
+.chips button > span { color: var(--text-muted); }
+.collections { width: min(420px, calc(100vw - 48px)); }
+.collection-list { display: grid; gap: 12px; max-height: 260px; overflow-y: auto; }
+.unseen { margin-left: auto; min-width: 22px; padding: 0 7px; border-radius: 11px; background: var(--brand-light); color: var(--on-action); font-size: 12px; line-height: 20px; text-align: center; }
+
+/* Novidades */
+.releases { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.release-body { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: fit-content; max-width: 100%; }
+.release-body .description { -webkit-line-clamp: 2; max-width: 90ch; }
+.bullets { display: grid; gap: 6px; padding-left: 20px; list-style: disc; margin-bottom: 8px; line-height: 1.6; }
+.notes .readme { max-height: 420px; margin-top: 8px; padding: 14px; overflow-y: auto; background: var(--bg-primary); border-radius: var(--radius); }
+
+/* Explicação */
+.explain-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.explain-top > .lucide { width: 22px; height: 22px; color: var(--brand-light); }
+.explain-top > div { flex: 1 1 200px; min-width: 0; }
+.explanation { display: grid; gap: 16px; padding-top: 14px; border-top: 1px solid var(--border-default); line-height: 1.6; overflow-wrap: anywhere; }
+.explanation h3 { margin-bottom: 4px; color: var(--brand-light); font-size: 14px; }
+.explanation ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+@media (max-width: 860px) {
+  .sidebar nav button { position: relative; }
+  .unseen { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 16px; }
+}

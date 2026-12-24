@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Sparkles } from "lucide-react";
+import { CircleAlert, CircleCheck, Blocks } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getLibrary, toAppError, type AppError, type CloneProgress, type LibraryItem } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
@@ -84,7 +84,7 @@ export default function SkillsPanel({ fullName, t, locale, onAgents }: {
 
   return (
     <section className="clone skills" aria-label={t.extensionsTitle}>
-      <h2><Sparkles aria-hidden /> {t.extensionsTitle}</h2>
+      <h2><Blocks aria-hidden /> {t.extensionsTitle}</h2>
       {!found && (
         <>
           <p className="path">{hint ? [hint.skills > 0 && `${t.skillsFound} ${hint.skills}.`, hint.plugins && t.pluginsFound].filter(Boolean).join(" ") : t.skillsMaybe} {t.skillsHint}</p>

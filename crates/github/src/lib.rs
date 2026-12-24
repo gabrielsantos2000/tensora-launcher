@@ -8,8 +8,8 @@ pub use login::{DeviceCode, LoginPoll};
 use reqwest::{StatusCode, header};
 use serde::{Deserialize, de::DeserializeOwned};
 use tensora_domain::{
-    Contributor, ExtensionHint, LanguageUse, PER_PAGE, Profile, Release, Repo, RepoDetails,
-    SearchParams, SearchResults,
+    Contributor, ExtensionHint, LanguageUse, PER_PAGE, Profile, Release, ReleaseNotes, Repo,
+    RepoDetails, SearchParams, SearchResults,
 };
 
 const CONTRIBUTORS: usize = 8;
@@ -258,6 +258,48 @@ impl GithubClient {
     }
 }
 
+impl GithubClient {
+    /// Última versão estável, com as notas em HTML, ou `None` se o projeto não publica versões.
+    pub async fn latest_release(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> Result<Fetched<Option<ReleaseNotes>>, ApiError> {
+        let request = self
+            .http
+            .get(format!(
+                "{}/repos/{full_name}/releases/latest",
+                self.config.api
+            ))
+            .header(header::ACCEPT, "application/vnd.github.html+json");
+        let Some((response, etag)) = self.send(request, etag).await? else {
+            return Ok(Fetched::NotModified);
+        };
+        if response.status() == StatusCode::NOT_FOUND {
+            return Ok(Fetched::Modified {
+                value: None,
+                etag: None,
+            });
+        }
+        let release: ApiRelease = response
+            .json()
+            .await
+            .map_err(|e| ApiError::Unexpected(e.to_string()))?;
+        Ok(Fetched::Modified {
+            value: Some(ReleaseNotes {
+                title: release
+                    .name
+                    .filter(|n| !n.trim().is_empty() && *n != release.tag_name),
+                tag: release.tag_name,
+                url: release.html_url,
+                notes: release.body_html.unwrap_or_default(),
+                published_at: release.published_at,
+            }),
+            etag,
+        })
+    }
+}
+
 fn details(
     languages: Option<BTreeMap<String, u64>>,
     contributors: Option<Vec<ApiContributor>>,
@@ -358,6 +400,8 @@ struct ApiRelease {
     tag_name: String,
     html_url: String,
     published_at: Option<String>,
+    name: Option<String>,
+    body_html: Option<String>,
 }
 
 /// `None` quando o repositório é grande demais para o GitHub listar por inteiro.

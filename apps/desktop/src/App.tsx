@@ -1,4 +1,4 @@
-import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Newspaper, Settings as Gear, Sparkles, Trophy } from "lucide-react";
+import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Newspaper, Settings as Gear, BotMessageSquare, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useAccount } from "./account";
@@ -11,8 +11,8 @@ import Assistant from "./Assistant";
 import { LevelBadge } from "./Badge";
 import Discover from "./Discover";
 import Home from "./Home";
-import { initialLocale, messages, type Locale } from "./i18n";
-import Library from "./Library";
+import { describe, initialLocale, messages, type Locale } from "./i18n";
+import Library, { type Shelf } from "./Library";
 import News from "./News";
 import type { NewsItem } from "./newsData";
 import NewsPage from "./NewsPage";
@@ -22,6 +22,8 @@ import ProjectPage from "./ProjectPage";
 import Rewards from "./Rewards";
 import Settings from "./Settings";
 import { useClones } from "./useClones";
+import { FavoritesContext, useFavorites } from "./useFavorites";
+import { useReleases } from "./useReleases";
 
 type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "news" | "settings" | "profile";
 
@@ -37,6 +39,9 @@ export default function App() {
   const { available, account, setAccount } = useAccount(tab);
   const { clones, start, cancel } = useClones();
   const { progress, rewards, dismiss } = useProgress();
+  const favorites = useFavorites();
+  const releases = useReleases();
+  const [shelf, setShelf] = useState<Shelf>({ section: "cloned", collection: null });
   const t = messages[locale];
 
   useEffect(() => {
@@ -60,6 +65,8 @@ export default function App() {
     setTab(next);
     setRepo(null);
     setArticle(null);
+    // Quem vê o contador e clica quer as novidades.
+    if (next === "library" && releases.unseen > 0) setShelf((s) => ({ ...s, section: "releases" }));
     if (next === "news") setNewsOpened(true);
   }
 
@@ -85,6 +92,7 @@ export default function App() {
   ] as const;
 
   return (
+    <FavoritesContext value={favorites}>
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
@@ -95,6 +103,7 @@ export default function App() {
           {items.map(({ id, label, Icon }) => (
             <button key={id} type="button" title={label} aria-current={tab === id ? "page" : undefined} onClick={() => go(id)}>
               <Icon aria-hidden /> <span>{label}</span>
+              {id === "library" && releases.unseen > 0 && <b className="unseen" aria-label={`${t.releases}: ${releases.unseen}`}>{releases.unseen}</b>}
             </button>
           ))}
         </nav>
@@ -126,6 +135,7 @@ export default function App() {
 
       <div className="content">
         {openFailed && <p className="notice toast" role="alert">{t.openFailed}</p>}
+        {favorites.error && <p className="notice toast" role="alert">{describe(favorites.error, t, locale)}</p>}
         {/* Início e Catálogo continuam montados para preservar a busca e a rolagem ao voltar. */}
         <Home t={t} locale={locale} hidden={tab !== "home" || repo !== null} onOpen={setRepo}
           onSearch={(text) => (text ? search({ text }) : go("catalog"))} />
@@ -147,12 +157,13 @@ export default function App() {
         {tab === "profile" && !repo && (account
           ? <Profile account={account} progress={progress} t={t} locale={locale} onOpen={setRepo} onLink={openLink} onTab={go} />
           : <p className="empty">{t.noAccount}</p>)}
-        {tab === "library" && !repo && <Library t={t} locale={locale} onOpen={setRepo} />}
+        {tab === "library" && !repo && <Library t={t} locale={locale} shelf={shelf} onShelf={setShelf}
+          releases={releases} onOpen={setRepo} onLink={openLink} />}
       </div>
       {!chat && (
         <div className="rail">
           <button type="button" className="quiet icon" onClick={() => setChat(true)} aria-label={t.openAssistant} title={`${t.openAssistant} (Ctrl+L)`}>
-            <Sparkles aria-hidden />
+            <BotMessageSquare aria-hidden />
           </button>
         </div>
       )}
@@ -161,5 +172,6 @@ export default function App() {
         onOpen={setRepo} onSearch={search} onAgents={() => go("agents")} />
       <Rewards rewards={rewards} t={t} onDismiss={dismiss} />
     </div>
+    </FavoritesContext>
   );
 }

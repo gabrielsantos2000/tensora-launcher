@@ -62,6 +62,8 @@ pub enum AppError {
     /// Mensagem do próprio agente, sem tradução.
     #[error("{detail}")]
     AgentFailed { detail: String },
+    #[error("já existe uma coleção com esse nome")]
+    CollectionExists { name: String },
     #[error("login recusado")]
     LoginDenied,
     #[error("o código de login venceu")]

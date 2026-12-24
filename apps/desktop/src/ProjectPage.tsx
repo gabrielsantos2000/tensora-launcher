@@ -1,11 +1,14 @@
 import {
-  ArrowLeft, Bot, CircleAlert, CircleCheck, Code, Download, ExternalLink, FolderOpen, Globe, Star,
+  ArrowLeft, Bot, CircleAlert, CircleCheck, Code, Download, ExternalLink, FolderOpen, FolderPlus, Globe, Star,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   getCloneParent, getLibrary, getReadme, openInEditor, pickFolder, toAppError,
   type AppError, type CloneProgress, type LibraryItem, type Repo, type SearchParams,
 } from "./api";
+import CollectionsDialog from "./CollectionsDialog";
+import Explain from "./Explain";
+import FavoriteButton from "./FavoriteButton";
 import { describe, type Locale, type Messages } from "./i18n";
 import Readme from "./Readme";
 import RepoAside from "./RepoAside";
@@ -13,6 +16,7 @@ import Similar from "./Similar";
 import { AGENT_NAMES, openInAgent } from "./skills";
 import SkillsPanel from "./SkillsPanel";
 import type { CloneState } from "./useClones";
+import { FavoritesContext } from "./useFavorites";
 import { useTools } from "./useTools";
 
 interface Props {
@@ -37,6 +41,8 @@ export default function ProjectPage(props: Props) {
   const [parent, setParent] = useState<string | null>(null);
   const [cloned, setCloned] = useState<LibraryItem | null>(null);
   const [actionError, setActionError] = useState<AppError | null>(null);
+  const [organizing, setOrganizing] = useState(false);
+  const favorite = useContext(FavoritesContext)!.find(repo.fullName) !== undefined;
   const [owner, name] = repo.fullName.split("/");
   const fail = (e: unknown) => setActionError(toAppError(e));
   const tools = useTools(fail);
@@ -84,7 +90,15 @@ export default function ProjectPage(props: Props) {
       <main className="repo-page">
         <section className="banner">
           <img className="banner-art" src={repo.avatarUrl} alt="" />
-          <button type="button" className="glass" onClick={onBack}><ArrowLeft aria-hidden /> {t.back}</button>
+          <div className="banner-top">
+            <button type="button" className="glass" onClick={onBack}><ArrowLeft aria-hidden /> {t.back}</button>
+            <div className="actions">
+              {favorite && (
+                <button type="button" className="glass" onClick={() => setOrganizing(true)}><FolderPlus aria-hidden /> {t.collections}</button>
+              )}
+              <FavoriteButton repo={repo} t={t} labeled />
+            </div>
+          </div>
           <div className="head title">
             <img src={repo.avatarUrl} alt="" width={88} height={88} />
             <div className="name">
@@ -162,6 +176,9 @@ export default function ProjectPage(props: Props) {
                 </ul>
               )}
             </section>
+            {readme && tools.agent && (
+              <Explain key={tools.agent} fullName={repo.fullName} agent={tools.agent} tools={tools} t={t} locale={locale} />
+            )}
             <SkillsPanel fullName={repo.fullName} t={t} locale={locale} onAgents={onAgents} />
             {readmeError ? <p className="notice">{describe(readmeError, t, locale)}</p>
               : readme === undefined ? <div className="skeleton tall" role="status" aria-label={t.readmeLoading} />
@@ -172,6 +189,7 @@ export default function ProjectPage(props: Props) {
           <RepoAside repo={repo} t={t} locale={locale} onLink={onLink} />
         </div>
       </main>
+      {organizing && <CollectionsDialog fullName={repo.fullName} t={t} locale={locale} onClose={() => setOrganizing(false)} />}
     </div>
   );
 }

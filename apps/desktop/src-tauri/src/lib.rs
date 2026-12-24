@@ -8,9 +8,9 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus};
 use tensora_core::{
-    AccountView, Answer, AppError, CloneRequest, EditorChoice, Extension, InstalledPluginView,
-    Launcher, LibraryItem, LoginCode, Paths, PlanView, ProgressView, Reward, SearchOutcome,
-    SkillSource, Turn,
+    AccountView, Answer, AppError, CloneRequest, EditorChoice, Explanation, Extension,
+    FavoritesView, InstalledPluginView, Launcher, LibraryItem, LoginCode, Paths, PlanView,
+    ProgressView, ReleaseFeed, Reward, SearchOutcome, SkillSource, Turn,
 };
 use tensora_domain::{
     Account, CloneProgress, ExtensionHint, Profile, Repo, RepoDetails, SearchParams, UpdateStatus,
@@ -327,6 +327,82 @@ async fn remove_extension(app: State<'_, App>, id: i64) -> Reply<()> {
     app.remove_extension(id).await
 }
 
+#[tauri::command]
+async fn get_favorites(app: State<'_, App>) -> Reply<FavoritesView> {
+    app.favorites().await
+}
+
+#[tauri::command]
+async fn add_favorite(app: State<'_, App>, repo: Repo) -> Reply<()> {
+    app.add_favorite(&repo, now()).await
+}
+
+#[tauri::command]
+async fn remove_favorite(app: State<'_, App>, full_name: String) -> Reply<()> {
+    app.remove_favorite(&full_name).await
+}
+
+#[tauri::command]
+async fn create_collection(app: State<'_, App>, name: String) -> Reply<i64> {
+    app.create_collection(&name).await
+}
+
+#[tauri::command]
+async fn rename_collection(app: State<'_, App>, id: i64, name: String) -> Reply<()> {
+    app.rename_collection(id, &name).await
+}
+
+#[tauri::command]
+async fn remove_collection(app: State<'_, App>, id: i64) -> Reply<()> {
+    app.remove_collection(id).await
+}
+
+#[tauri::command]
+async fn set_in_collection(app: State<'_, App>, id: i64, full_name: String, on: bool) -> Reply<()> {
+    app.set_in_collection(id, &full_name, on).await
+}
+
+#[tauri::command]
+async fn get_releases(app: State<'_, App>) -> Reply<ReleaseFeed> {
+    app.releases().await
+}
+
+#[tauri::command]
+async fn check_releases(app: State<'_, App>, force: bool) -> Reply<ReleaseFeed> {
+    app.check_releases(force, now()).await
+}
+
+#[tauri::command]
+async fn mark_releases_seen(app: State<'_, App>) -> Reply<()> {
+    app.mark_releases_seen().await
+}
+
+#[tauri::command]
+async fn explain_repo(
+    app: State<'_, App>,
+    agent: Agent,
+    full_name: String,
+    language: String,
+) -> Reply<Explanation> {
+    app.explain(agent, &full_name, &language, now()).await
+}
+
+#[tauri::command]
+async fn summarize_release(
+    app: State<'_, App>,
+    agent: Agent,
+    full_name: String,
+    language: String,
+) -> Reply<Vec<String>> {
+    app.summarize_release(agent, &full_name, &language, now())
+        .await
+}
+
+#[tauri::command]
+fn cancel_reading(app: State<'_, App>) {
+    app.cancel_reading();
+}
+
 /// Pastas dos agentes. Em desenvolvimento, TENSORA_HOME troca a pasta do usuário nos testes.
 fn agent_home() -> Option<AgentHome> {
     #[cfg(debug_assertions)]
@@ -440,7 +516,20 @@ pub fn run() {
             start_login,
             finish_login,
             cancel_login,
-            logout
+            logout,
+            get_favorites,
+            add_favorite,
+            remove_favorite,
+            create_collection,
+            rename_collection,
+            remove_collection,
+            set_in_collection,
+            get_releases,
+            check_releases,
+            mark_releases_seen,
+            explain_repo,
+            summarize_release,
+            cancel_reading
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");

@@ -1,12 +1,11 @@
-import DOMPurify from "dompurify";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import type { Messages } from "./i18n";
+import { clickedLink, safeHtml } from "./safeHtml";
 
 /** Altura do README recolhido. A mesma do CSS. */
 const COLLAPSED = 420;
 
-/** O README é conteúdo de terceiros: sanitizamos e nenhum link navega dentro do app. */
 export default function Readme({ html, fullName, t, onLink }: { html: string; fullName: string; t: Messages; onLink: (url: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -20,36 +19,10 @@ export default function Readme({ html, fullName, t, onLink }: { html: string; fu
     return () => watcher.disconnect();
   }, []);
 
-  useEffect(() => {
-    const content = DOMPurify.sanitize(html, {
-      RETURN_DOM_FRAGMENT: true,
-      USE_PROFILES: { html: true },
-      FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "source", "video", "audio"],
-      FORBID_ATTR: ["style", "class", "srcset"],
-    });
-    if (!content) return;
-    for (const img of content.querySelectorAll("img")) {
-      const src = resolve(img.getAttribute("src"), `https://github.com/${fullName}/raw/HEAD/`);
-      if (src) img.src = src;
-      img.loading = "lazy";
-    }
-    for (const link of content.querySelectorAll("a")) {
-      const href = link.getAttribute("href");
-      if (href?.startsWith("#")) continue;
-      const url = resolve(href, `https://github.com/${fullName}/blob/HEAD/`);
-      if (url) {
-        link.href = url;
-        link.title = url;
-      } else link.removeAttribute("href");
-    }
-    box.current!.replaceChildren(content);
-  }, [html, fullName]);
+  useEffect(() => box.current!.replaceChildren(safeHtml(html, fullName)), [html, fullName]);
 
   function click(event: MouseEvent) {
-    const link = (event.target as Element).closest("a");
-    if (!link) return;
-    event.preventDefault();
-    const href = link.getAttribute("href");
+    const href = clickedLink(event);
     if (!href) return;
     if (href.startsWith("#")) {
       const id = `user-content-${decodeURIComponent(href.slice(1))}`;
@@ -82,14 +55,4 @@ export default function Readme({ html, fullName, t, onLink }: { html: string; fu
       )}
     </section>
   );
-}
-
-function resolve(value: string | null, base: string): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value, base);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch {
-    return null;
-  }
 }

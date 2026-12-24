@@ -5,9 +5,12 @@ mod assistant;
 mod editors;
 mod error;
 mod extensions;
+mod favorites;
 mod library;
 mod plugins;
 mod progress;
+mod reading;
+mod releases;
 
 use std::future::Future;
 
@@ -19,12 +22,17 @@ pub use editors::Editor;
 pub use error::AppError;
 use extensions::PendingPlan;
 pub use extensions::{Extension, ExtensionState, Paths, PlanView, SkillSource};
+pub use favorites::{Collection, Favorite, FavoritesView};
 use library::ActiveClones;
 pub use library::{CloneRequest, EditorChoice, LibraryItem};
 pub use plugins::{InstalledPluginView, PluginState};
 pub use progress::{ProgressView, Reward};
+pub use reading::Explanation;
+pub use releases::{ReleaseFeed, ReleaseView};
 use serde::{Serialize, de::DeserializeOwned};
-use tensora_domain::{ExtensionHint, RepoDetails, SearchParams, SearchResults, split_full_name};
+use tensora_domain::{
+    ExtensionHint, ReleaseNotes, RepoDetails, SearchParams, SearchResults, split_full_name,
+};
 use tensora_github::{ApiError, Fetched, GithubClient};
 use tensora_storage::{CacheEntry, Storage};
 
@@ -56,9 +64,30 @@ pub trait RepoApi: Send + Sync {
         &self,
         full_name: &str,
     ) -> impl Future<Output = Result<Fetched<RepoDetails>, ApiError>> + Send;
+
+    fn latest_release(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> impl Future<Output = Result<Fetched<Option<ReleaseNotes>>, ApiError>> + Send;
+
+    /// Com conta, o limite de consultas é maior.
+    fn signed_in(&self) -> bool;
 }
 
 impl RepoApi for GithubClient {
+    async fn latest_release(
+        &self,
+        full_name: &str,
+        etag: Option<&str>,
+    ) -> Result<Fetched<Option<ReleaseNotes>>, ApiError> {
+        GithubClient::latest_release(self, full_name, etag).await
+    }
+
+    fn signed_in(&self) -> bool {
+        GithubClient::signed_in(self)
+    }
+
     async fn details(&self, full_name: &str) -> Result<Fetched<RepoDetails>, ApiError> {
         GithubClient::details(self, full_name).await
     }
@@ -113,6 +142,7 @@ pub struct Launcher<A> {
     pending: PendingPlan,
     login: PendingLogin,
     question: ActiveQuestion,
+    reading: ActiveQuestion,
 }
 
 impl<A> Launcher<A> {
@@ -125,6 +155,7 @@ impl<A> Launcher<A> {
             pending: PendingPlan::default(),
             login: PendingLogin::default(),
             question: ActiveQuestion::default(),
+            reading: ActiveQuestion::default(),
         }
     }
 
@@ -283,6 +314,33 @@ mod tests {
     }
 
     impl RepoApi for FakeApi {
+        /// "limite/x" simula o limite do GitHub; "vazio/x" não publica versões.
+        async fn latest_release(
+            &self,
+            full_name: &str,
+            etag: Option<&str>,
+        ) -> Result<Fetched<Option<ReleaseNotes>>, ApiError> {
+            self.etags.lock().unwrap().push(etag.map(str::to_owned));
+            if full_name.starts_with("limite") {
+                return Err(ApiError::RateLimited { reset_at: None });
+            }
+            let value = (!full_name.starts_with("vazio")).then(|| ReleaseNotes {
+                tag: "v1".into(),
+                title: None,
+                url: String::new(),
+                notes: String::new(),
+                published_at: None,
+            });
+            Ok(Fetched::Modified {
+                value,
+                etag: Some("e1".into()),
+            })
+        }
+
+        fn signed_in(&self) -> bool {
+            false
+        }
+
         async fn details(&self, _: &str) -> Result<Fetched<RepoDetails>, ApiError> {
             unreachable!()
         }
@@ -347,6 +405,28 @@ mod tests {
             value,
             etag: Some("v1".into()),
         })
+    }
+
+    #[tokio::test]
+    async fn novidades_respeitam_intervalo_e_param_no_limite() {
+        let app = launcher(vec![]).await;
+        let watch = async |name: &str, at| {
+            app.storage.favorite_put(name, "{}", at).await.unwrap();
+        };
+        watch("a/b", 1).await;
+        watch("vazio/c", 2).await;
+        let now = 1_000_000;
+        let feed = app.check_releases(false, now).await.unwrap();
+        assert_eq!((feed.releases.len(), feed.failure), (1, None));
+        app.check_releases(false, now + 60).await.unwrap();
+        assert_eq!(app.api.etags.lock().unwrap().len(), 2);
+
+        watch("limite/d", 3).await;
+        let feed = app.check_releases(true, now + 600).await.unwrap();
+        assert_eq!(feed.failure, Some(AppError::RateLimited { reset_at: None }));
+        // O projeto nunca consultado vem primeiro e interrompe a rodada; a lista guardada continua.
+        assert_eq!(feed.releases.len(), 1);
+        assert_eq!(app.api.etags.lock().unwrap().len(), 3);
     }
 
     #[tokio::test]

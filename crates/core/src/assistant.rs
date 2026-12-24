@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use tensora_agents::Agent;
 use tensora_domain::{Repo, SearchParams};
 
-use crate::{AppError, Launcher, RepoApi, library::blocking};
+use crate::{AppError, Launcher, RepoApi, library::blocking, reading::json_in};
 
 /// Sem conta, o GitHub aceita 10 buscas por minuto.
 const MAX_SEARCHES: usize = 3;
@@ -81,7 +81,11 @@ pub struct Answer {
 pub(crate) struct ActiveQuestion(Mutex<Arc<AtomicBool>>);
 
 impl ActiveQuestion {
-    fn start(&self) -> Arc<AtomicBool> {
+    pub(crate) fn cancel(&self) {
+        self.0.lock().unwrap().store(true, Ordering::Relaxed);
+    }
+
+    pub(crate) fn start(&self) -> Arc<AtomicBool> {
         let stop = Arc::new(AtomicBool::new(false));
         let previous = std::mem::replace(&mut *self.0.lock().unwrap(), stop.clone());
         previous.store(true, Ordering::Relaxed);
@@ -91,14 +95,10 @@ impl ActiveQuestion {
 
 impl<A> Launcher<A> {
     pub fn cancel_question(&self) {
-        self.question
-            .0
-            .lock()
-            .unwrap()
-            .store(true, Ordering::Relaxed);
+        self.question.cancel();
     }
 
-    fn assistant_dir(&self) -> PathBuf {
+    pub(crate) fn assistant_dir(&self) -> PathBuf {
         self.paths.sources.with_file_name("assistant")
     }
 }
@@ -157,8 +157,7 @@ fn prompt(history: &[Turn], question: &str, today: &str) -> String {
 
 /// Aceita texto em volta do JSON e campos ausentes ou de outro tipo.
 fn parse(text: &str) -> Option<(String, Vec<AssistantSearch>)> {
-    let json = text.get(text.find('{')?..=text.rfind('}')?)?;
-    let value: Value = serde_json::from_str(json).ok()?;
+    let value = json_in(text)?;
     let reply = value["reply"].as_str()?.trim().to_owned();
     let field = |search: &Value, name: &str| -> String {
         let text = search[name].as_str().unwrap_or_default().trim();

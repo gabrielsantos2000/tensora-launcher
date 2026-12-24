@@ -39,7 +39,7 @@ export interface RepoDetails {
 export type AppError =
   | { kind: "rateLimited"; resetAt: number | null }
   | { kind: "unexpected" | "claudeFailed" | "agentFailed"; detail: string }
-  | { kind: "duplicateSkill" | "skillUnsupported" | "marketplaceTaken"; name: string }
+  | { kind: "duplicateSkill" | "skillUnsupported" | "marketplaceTaken" | "collectionExists"; name: string }
   | {
       kind:
         | "skillGone" | "planOutdated" | "outsideProject" | "passedReview" | "claudeMissing" | "agentMissing"
@@ -134,3 +134,42 @@ export const getEditors = () => invoke<EditorChoice>("get_editors");
 export const chooseEditor = (id: string) => invoke<void>("choose_editor", { id });
 export const openInEditor = (id: number) => invoke<void>("open_in_editor", { id });
 export const openFolder = (id: number) => invoke<void>("open_folder", { id });
+
+export interface Collection { id: number; name: string }
+
+export interface FavoritesView {
+  favorites: { repo: Repo; collections: number[] }[];
+  collections: Collection[];
+}
+
+export const getFavorites = () => invoke<FavoritesView>("get_favorites");
+/** Repetir atualiza os dados guardados do cartão. */
+export const addFavorite = (repo: Repo) => invoke<void>("add_favorite", { repo });
+export const removeFavorite = (fullName: string) => invoke<void>("remove_favorite", { fullName });
+export const createCollection = (name: string) => invoke<number>("create_collection", { name });
+export const renameCollection = (id: number, name: string) => invoke<void>("rename_collection", { id, name });
+export const removeCollection = (id: number) => invoke<void>("remove_collection", { id });
+export const setInCollection = (id: number, fullName: string, on: boolean) => invoke<void>("set_in_collection", { id, fullName, on });
+
+export interface Release {
+  fullName: string;
+  tag: string;
+  title: string | null;
+  url: string;
+  /** HTML de terceiros. */
+  notes: string;
+  publishedAt: string | null;
+  seen: boolean;
+}
+
+export interface ReleaseFeed { releases: Release[]; failure: AppError | null }
+
+export const getReleases = () => invoke<ReleaseFeed>("get_releases");
+export const checkReleases = (force: boolean) => invoke<ReleaseFeed>("check_releases", { force });
+export const markReleasesSeen = () => invoke<void>("mark_releases_seen");
+
+export interface Explanation { what: string; audience: string; start: string[]; caution: string }
+
+export const explainRepo = (agent: AgentId, fullName: string, language: string) => invoke<Explanation>("explain_repo", { agent, fullName, language });
+export const summarizeRelease = (agent: AgentId, fullName: string, language: string) => invoke<string[]>("summarize_release", { agent, fullName, language });
+export const cancelReading = () => invoke<void>("cancel_reading");

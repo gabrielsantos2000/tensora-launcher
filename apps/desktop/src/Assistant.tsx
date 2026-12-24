@@ -1,4 +1,4 @@
-import { ArrowUp, Bot, PanelRight, Plus, Search, Sparkles, X } from "lucide-react";
+import { ArrowUp, Bot, PanelRight, Plus, Search, BotMessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
 import {
   askAssistant, cancelQuestion, toAppError,
@@ -104,7 +104,7 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
           if (e.key === "ArrowRight") resize(width - 20);
         }} />
       <div className="assistant-top">
-        <h2><Sparkles aria-hidden /> {t.assistant}</h2>
+        <h2><BotMessageSquare aria-hidden /> {t.assistant}</h2>
         {turns.length > 0 && (
           <button type="button" className="quiet icon" onClick={reset} aria-label={t.newChat} title={t.newChat}><Plus aria-hidden /></button>
         )}

@@ -1,8 +1,12 @@
 import { Scale, Star } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Repo } from "./api";
+import FavoriteButton from "./FavoriteButton";
 import type { Locale, Messages } from "./i18n";
 
-export default function RepoCard({ repo, t, locale, onOpen }: { repo: Repo; t: Messages; locale: Locale; onOpen: () => void }) {
+export default function RepoCard({ repo, t, locale, onOpen, children }: {
+  repo: Repo; t: Messages; locale: Locale; onOpen: () => void; children?: ReactNode;
+}) {
   const [owner, name] = repo.fullName.split("/");
   const stars = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(repo.stars);
   return (
@@ -13,6 +17,7 @@ export default function RepoCard({ repo, t, locale, onOpen }: { repo: Repo; t: M
           <h2 title={repo.fullName}><button type="button" className="cover" onClick={onOpen}>{name}</button></h2>
           <span>{owner}</span>
         </div>
+        <div className="card-tools">{children}<FavoriteButton repo={repo} t={t} /></div>
       </div>
       <p className="description">{repo.description ?? t.noDescription}</p>
       <p className="facts">

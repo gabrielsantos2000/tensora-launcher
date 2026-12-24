@@ -1,17 +1,31 @@
 import { BookOpen, Bot, CircleAlert, CircleCheck, Code, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   checkUpdate, forgetProject, getLibrary, getProjectSize, getRepo, openFolder,
   openInEditor, toAppError, trashProject, updateProject,
   type AppError, type LibraryItem, type Repo, type UpdateStatus,
 } from "./api";
+import Favorites from "./Favorites";
 import { describe, type Locale, type Messages } from "./i18n";
 import { formatSize } from "./ProjectPage";
+import Releases from "./Releases";
 import { AGENT_NAMES, openInAgent, type AgentId } from "./skills";
 import { AgentSelect, EditorSelect } from "./ToolSelects";
+import { FavoritesContext } from "./useFavorites";
+import type { ReleasesStore } from "./useReleases";
 import { useTools } from "./useTools";
 
-export default function Library({ t, locale, onOpen }: { t: Messages; locale: Locale; onOpen: (repo: Repo) => void }) {
+/** O que estava aberto na Biblioteca. Fica no App para continuar igual ao voltar de um projeto. */
+export interface Shelf {
+  section: "cloned" | "favorites" | "releases";
+  collection: number | null;
+}
+
+export default function Library({ t, locale, shelf, onShelf, releases, onOpen, onLink }: {
+  t: Messages; locale: Locale; shelf: Shelf; onShelf: (shelf: Shelf) => void; releases: ReleasesStore;
+  onOpen: (repo: Repo) => void; onLink: (url: string) => void;
+}) {
+  const { favorites } = useContext(FavoritesContext)!;
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [removing, setRemoving] = useState<LibraryItem | null>(null);
@@ -22,6 +36,12 @@ export default function Library({ t, locale, onOpen }: { t: Messages; locale: Lo
 
   useEffect(() => { void reload(); }, []);
 
+  const sections = [
+    { id: "cloned", label: t.clonedTab, count: items?.length ?? 0 },
+    { id: "favorites", label: t.favorites, count: favorites.length },
+    { id: "releases", label: t.releases, count: releases.unseen },
+  ] as const;
+
   return (
     <div className="view">
       <header className="split">
@@ -29,15 +49,28 @@ export default function Library({ t, locale, onOpen }: { t: Messages; locale: Lo
           <h1>{t.library}</h1>
           <p className="hint">{t.libraryHint}</p>
         </div>
-        <div className="tools">
+        {shelf.section === "cloned" && <div className="tools">
           <label className="editor">{t.agent} <AgentSelect tools={tools} t={t} /></label>
           <label className="editor">{t.editor} <EditorSelect tools={tools} t={t} /></label>
-        </div>
+        </div>}
       </header>
       <main>
         {error && <p className="notice" role="alert">{describe(error, t, locale)}</p>}
-        {items?.length === 0 && <p className="empty">{t.libraryEmpty}</p>}
-        <ul className="library">
+        <div className="segments shelf" role="group" aria-label={t.library}>
+          {sections.map(({ id, label, count }) => (
+            <button key={id} type="button" aria-pressed={shelf.section === id} onClick={() => onShelf({ ...shelf, section: id })}>
+              {label} {count > 0 && <span className="count">{count}</span>}
+            </button>
+          ))}
+        </div>
+        {shelf.section === "favorites" && (
+          <Favorites t={t} locale={locale} collection={shelf.collection} onCollection={(collection) => onShelf({ ...shelf, collection })} onOpen={onOpen} />
+        )}
+        {shelf.section === "releases" && (
+          <Releases store={releases} tools={tools} t={t} locale={locale} onOpen={onOpen} onLink={onLink} />
+        )}
+        {shelf.section === "cloned" && items?.length === 0 && <p className="empty">{t.libraryEmpty}</p>}
+        <ul className="library" hidden={shelf.section !== "cloned"}>
           {items?.map((item) => (
             <li key={item.id}>
               <Row item={item} t={t} locale={locale} hasEditor={tools.editors.selected !== null} agent={tools.agent}
