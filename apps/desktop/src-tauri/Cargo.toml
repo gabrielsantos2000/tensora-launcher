@@ -3,6 +3,7 @@ name = "tensora"
 description = "Explore beyond the code."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [lib]
 # Nome diferente do binário para evitar conflito no Windows (rust-lang/cargo#8519).

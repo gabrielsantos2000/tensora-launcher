@@ -1,4 +1,5 @@
-import { Bell, Bot, CircleCheck, Code, FolderDown, FolderOpen, Languages, LogIn, LogOut, Newspaper, PanelBottom, Tag, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, Bot, CircleCheck, Code, FolderDown, FolderOpen, Languages, LogIn, LogOut, Newspaper, PanelBottom, Scale, Tag, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { getVersion } from "@tauri-apps/api/app";
 import { useEffect, useState, type ReactNode } from "react";
 import { logout, type Account } from "./account";
 import { getCloneParent, pickFolder, setCloneParent, toAppError, type AppError } from "./api";
@@ -8,6 +9,8 @@ import { AgentSelect, EditorSelect } from "./ToolSelects";
 import { NOTICE_KINDS, noticePrefs, saveNoticePrefs, send, type NoticeKind } from "./notices";
 import { saveTray, trayOn } from "./tray";
 import { useTools } from "./useTools";
+
+const SOURCE = "https://github.com/gabrielsantos2000/tensora-laucher";
 
 export default function Settings({ t, locale, onLocale, canLogin, account, onAccount, onLink }: {
   t: Messages; locale: Locale; onLocale: (locale: Locale) => void;
@@ -22,6 +25,8 @@ export default function Settings({ t, locale, onLocale, canLogin, account, onAcc
 
   const [notices, setNotices] = useState(noticePrefs);
   const [tray, setTray] = useState(trayOn);
+  const [version, setVersion] = useState("");
+  useEffect(() => { getVersion().then(setVersion, () => {}); }, []);
 
   function toggleNotice(kind: NoticeKind, on: boolean) {
     const next = { ...notices, [kind]: on };
@@ -114,6 +119,11 @@ export default function Settings({ t, locale, onLocale, canLogin, account, onAcc
                 <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
                 <option value="en" lang="en">English</option>
               </select>
+            </Row>
+          </Group>
+          <Group title={t.aboutApp} hint={t.aboutHint}>
+            <Row Icon={Scale} title={`Tensora Launcher ${version}`} hint={t.licenseHint}>
+              <button type="button" onClick={() => onLink(SOURCE)}><Code aria-hidden /> {t.viewSource}</button>
             </Row>
           </Group>
         </div>

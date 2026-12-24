@@ -2,11 +2,12 @@
 name = "tensora-git"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 tensora-domain.workspace = true
 thiserror.workspace = true
-git2 = { version = "0.20", default-features = false, features = ["https"] }
+git2 = { version = "0.22", default-features = false, features = ["https"] }
 
 [dev-dependencies]
 tempfile = "3"

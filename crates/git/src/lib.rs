@@ -182,7 +182,7 @@ pub fn commit_all(path: &Path) -> Result<(), git2::Error> {
 pub fn origin_url(path: &Path) -> Option<String> {
     let repo = Repository::open(path).ok()?;
     let remote = repo.find_remote("origin").ok()?;
-    remote.url().map(str::to_owned)
+    remote.url().ok().map(str::to_owned)
 }
 
 /// Nome do ramo atual, se ele acompanhar um ramo de mesmo nome em `origin`.
@@ -190,7 +190,7 @@ fn tracked_branch(repo: &Repository) -> Option<String> {
     let head = repo.head().ok().filter(|h| h.is_branch())?;
     let branch = Branch::wrap(head);
     let upstream = branch.upstream().ok()?;
-    let name = upstream.name().ok()??.strip_prefix("origin/")?.to_owned();
+    let name = upstream.name().ok()?.strip_prefix("origin/")?.to_owned();
     Some(name)
 }
 
@@ -321,6 +321,15 @@ mod tests {
         update(&s.copy).unwrap();
         assert_eq!(fs::read_to_string(s.copy.join("a.txt")).unwrap(), "2");
         assert_eq!(check(&s.copy).unwrap(), UpdateStatus::UpToDate);
+    }
+
+    #[test]
+    fn commit_do_servidor_e_repositorio_vazio() {
+        let s = setup();
+        let head = remote_head(s.origin.to_str().unwrap()).unwrap();
+        assert_eq!(Some(head), head_commit(&s.origin));
+        Repository::init(&s.copy).unwrap();
+        assert!(remote_head(s.copy.to_str().unwrap()).is_err());
     }
 
     #[test]

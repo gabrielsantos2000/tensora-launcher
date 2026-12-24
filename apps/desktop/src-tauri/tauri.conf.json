@@ -59,6 +59,12 @@
         }
       },
       "allowDowngrades": false
+    },
+    "license": "GPL-3.0-only",
+    "homepage": "https://github.com/gabrielsantos2000/tensora-laucher",
+    "resources": {
+      "../../../LICENSE": "LICENSE.txt",
+      "../public/licenses/": "licenses/"
     }
   }
 }

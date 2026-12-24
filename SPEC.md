@@ -340,14 +340,13 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 
 ## 9. Decisões
 
-**Tomadas:** nome Tensora Launcher e identidade em [docs/DESIGN.md](docs/DESIGN.md); Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
+**Tomadas:** nome Tensora Launcher e identidade em [docs/DESIGN.md](docs/DESIGN.md); GPL-3.0 no app e AGPL-3.0 no servidor, para que versões modificadas distribuídas ou oferecidas em rede continuem abertas; Tauri 2 com React; launcher não roda projetos; pasta escolhida pelo usuário.
 
 **Em aberto:**
 
 | # | Decisão | Recomendação |
 |---|---|---|
-| 1 | Licença | GPL-3.0 no app e AGPL-3.0 no servidor, para que versões modificadas distribuídas ou oferecidas em rede continuem abertas |
-| 2 | Idioma | Português e inglês desde o início |
+| 1 | Idioma | Português e inglês desde o início |
 
 ## 10. Ordem de construção da fase 1
 

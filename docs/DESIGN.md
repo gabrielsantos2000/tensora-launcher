@@ -18,7 +18,7 @@ Resumo do Design System 1.0, como aplicado no app. O nome completo é Tensora La
 | Símbolo e nome | `apps/desktop/src/brand/` |
 | Fontes dos ícones do app | `design/icon.svg` e `design/icon-small.svg` |
 | Símbolo de uma cor | `design/mark-mono.svg` |
-| Licenças de fontes e ícones | `apps/desktop/public/licenses/` |
+| Licenças de fontes, ícones e bibliotecas | `apps/desktop/public/licenses/` (as das bibliotecas saem de `design/licenses.mjs`) |
 
 Componentes usam apenas os tokens, nunca cores diretas. Um tema novo só precisa redefinir os tokens.
 

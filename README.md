@@ -41,3 +41,9 @@ O login usa um OAuth App do GitHub. Sem o Client ID, o app funciona normalmente,
 2. Preencha o nome, um endereço em *Homepage URL* e `http://localhost` em *Authorization callback URL* (não é usado).
 3. Ligue **Enable Device Flow** e desligue **Expire user access tokens**, se aparecer.
 4. Copie o **Client ID** para `GITHUB_CLIENT_ID`, em `apps/desktop/src-tauri/src/lib.rs`. Ele é público. Não crie nem guarde um *client secret*.
+
+## Licença
+
+Copyright © 2026 Gabriel Oliveira. O Tensora Launcher é software livre sob a [GPL-3.0](LICENSE), sem garantia. Você pode usar, estudar, modificar e distribuir; versões modificadas que forem distribuídas precisam continuar abertas, sob a mesma licença.
+
+As bibliotecas e fontes incluídas mantêm as próprias licenças, em [apps/desktop/public/licenses](apps/desktop/public/licenses). Depois de mudar dependências, rode `node design/licenses.mjs`.

@@ -28,7 +28,8 @@ type Reply<T> = Result<T, AppError>;
 /// Client ID do OAuth App do Tensora. É público. Vazio, o login não aparece.
 const GITHUB_CLIENT_ID: &str = "Ov23liFHvIFdfkn5GknL";
 /// Onde as edições de notícias são publicadas. Vazio usa só a que vem com o app.
-const NEWS_URL: &str = "";
+const NEWS_URL: &str =
+    "https://raw.githubusercontent.com/gabrielsantos2000/tensora-laucher/noticias";
 /// Nome no cofre de senhas do sistema.
 const SECRETS: &str = "dev.tensora.desktop";
 
