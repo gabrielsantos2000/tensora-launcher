@@ -83,6 +83,7 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F1.21 Organizar favoritos em coleções. Um projeto pode estar em várias. Excluir a coleção não tira os favoritos, e favoritar de novo devolve o projeto às coleções dele.
 - F1.22 Novidades: a última versão estável de cada projeto clonado ou favorito, com contador no menu. A primeira versão conhecida é só o ponto de partida e não conta como nova.
 - F1.23 "Me explique este projeto" e "Resumir" uma versão, pelo agente que a pessoa escolher, em pt-BR ou en.
+- F1.24 Selo de verificado nos projetos publicados por contas oficiais de empresas e projetos conhecidos.
 
 ### Fase 2: Comunidade
 
@@ -157,6 +158,14 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - Consulta ao abrir o app e a cada hora. Cada projeto é consultado no máximo a cada 6 horas; "Verificar agora" reduz para 5 minutos.
 - Por rodada, até 20 projetos sem conta e 100 com conta, os mais atrasados primeiro. Ao atingir o limite do GitHub, a rodada para e o app mostra o que já tinha.
 - Só aparecem projetos que publicam versões no GitHub. Pré-lançamentos ficam de fora.
+
+### Verificado
+
+- Vale para a conta que publica, e por isso para todos os projetos dela. Cópia (fork) em outra conta não recebe o selo.
+- A lista fica no app, em `officialAccounts.ts`. Para entrar, a conta precisa ter o domínio verificado pelo GitHub ou ser apontada pelo site oficial. Só a verificação do GitHub não basta: a Nous Research, do Hermes Agent, não tem.
+- A conta é reconhecida pelo número, e não pelo nome: `facebook`, por exemplo, hoje é de outra conta.
+- O selo confirma quem publica. Não diz que o código é seguro.
+- Ninguém paga para ter o selo.
 
 ### Listas do Início
 

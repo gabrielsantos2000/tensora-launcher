@@ -573,3 +573,10 @@ img.setting-icon { object-fit: cover; }
   .sidebar nav button { position: relative; }
   .unseen { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 16px; }
 }
+
+/* Conta oficial. Fica acima do link do cartão para a dica aparecer. */
+.verified { color: var(--brand-light); }
+svg.verified { position: relative; z-index: 1; width: 15px; height: 15px; vertical-align: -3px; }
+.title .facts .verified { color: var(--brand-light); font-weight: 600; }
+.verified path:first-of-type { fill: var(--brand-light); }
+.verified path:last-of-type { stroke: var(--on-action); stroke-width: 2.5; }

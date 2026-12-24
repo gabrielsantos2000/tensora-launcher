@@ -18,6 +18,7 @@ import SkillsPanel from "./SkillsPanel";
 import type { CloneState } from "./useClones";
 import { FavoritesContext } from "./useFavorites";
 import { useTools } from "./useTools";
+import Verified from "./Verified";
 
 interface Props {
   repo: Repo;
@@ -105,6 +106,7 @@ export default function ProjectPage(props: Props) {
               <h1>{name}</h1>
               <p className="facts">
                 <span>{owner}</span>
+                <Verified repo={repo} t={t} labeled />
                 <span title={t.stars}><Star aria-hidden /> {repo.stars.toLocaleString(locale)}</span>
                 {repo.language && <span>{repo.language}</span>}
               </p>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Repo } from "./api";
 import FavoriteButton from "./FavoriteButton";
 import type { Locale, Messages } from "./i18n";
+import Verified from "./Verified";
 
 export default function RepoCard({ repo, t, locale, onOpen, children }: {
   repo: Repo; t: Messages; locale: Locale; onOpen: () => void; children?: ReactNode;
@@ -15,7 +16,7 @@ export default function RepoCard({ repo, t, locale, onOpen, children }: {
         <img src={repo.avatarUrl} alt="" width={40} height={40} loading="lazy" />
         <div className="name">
           <h2 title={repo.fullName}><button type="button" className="cover" onClick={onOpen}>{name}</button></h2>
-          <span>{owner}</span>
+          <span>{owner} <Verified repo={repo} t={t} /></span>
         </div>
         <div className="card-tools">{children}<FavoriteButton repo={repo} t={t} /></div>
       </div>
