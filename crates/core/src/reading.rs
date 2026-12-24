@@ -71,8 +71,12 @@ impl<A> Launcher<A> {
         }
         let stop = self.reading.start();
         let (home, dir) = (self.paths.agents.clone(), self.assistant_dir());
-        let text =
-            blocking(move || Ok(tensora_agents::ask(agent, &home, &dir, prompt, &stop)?)).await?;
+        let text = blocking(move || {
+            Ok(tensora_agents::ask(
+                agent, None, &home, &dir, prompt, &stop,
+            )?)
+        })
+        .await?;
         let value = json_in(&text)
             .as_ref()
             .and_then(parse)

@@ -107,7 +107,7 @@ impl From<AgentError> for AppError {
             AgentError::TimedOut => Self::AgentTimeout,
             AgentError::Cancelled => Self::Cancelled,
             AgentError::Failed(detail) => Self::AgentFailed { detail },
-            AgentError::Io(_) => Self::unexpected(error),
+            AgentError::BadModel | AgentError::Io(_) => Self::unexpected(error),
         }
     }
 }

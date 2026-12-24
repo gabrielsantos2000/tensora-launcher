@@ -12,7 +12,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tensora_agents::Agent;
+use tensora_agents::{Agent, Model};
 use tensora_domain::{Repo, SearchParams};
 
 use crate::{AppError, Launcher, RepoApi, library::blocking, reading::json_in};
@@ -69,7 +69,7 @@ pub struct Turn {
     pub searches: Vec<AssistantSearch>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Answer {
     pub reply: String,
     pub searches: Vec<AssistantSearch>,
@@ -98,6 +98,11 @@ impl<A> Launcher<A> {
         self.question.cancel();
     }
 
+    pub async fn agent_models(&self, agent: Agent) -> Result<Vec<Model>, AppError> {
+        let (home, dir) = (self.paths.agents.clone(), self.assistant_dir());
+        blocking(move || Ok(tensora_agents::models(agent, &home, &dir))).await
+    }
+
     pub(crate) fn assistant_dir(&self) -> PathBuf {
         self.paths.sources.with_file_name("assistant")
     }
@@ -107,6 +112,7 @@ impl<A: RepoApi> Launcher<A> {
     pub async fn ask(
         &self,
         agent: Agent,
+        model: Option<String>,
         history: &[Turn],
         question: &str,
         today: &str,
@@ -116,8 +122,17 @@ impl<A: RepoApi> Launcher<A> {
         let (home, dir) = (self.paths.agents.clone(), self.assistant_dir());
         let prompt = prompt(history, question, today);
         let flag = stop.clone();
-        let text =
-            blocking(move || Ok(tensora_agents::ask(agent, &home, &dir, prompt, &flag)?)).await?;
+        let text = blocking(move || {
+            Ok(tensora_agents::ask(
+                agent,
+                model.as_deref(),
+                &home,
+                &dir,
+                prompt,
+                &flag,
+            )?)
+        })
+        .await?;
         let (reply, searches) = parse(&text).ok_or(AppError::AgentUnclear)?;
 
         let (mut lists, mut failure) = (Vec::new(), None);

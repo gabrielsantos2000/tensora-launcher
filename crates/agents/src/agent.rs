@@ -53,7 +53,7 @@ pub struct AgentHome {
     pub(crate) claude: PathBuf,
     /// Pasta escolhida por nós: a CLI do Claude Code precisa ser avisada para não usar a real.
     pub(crate) isolated: bool,
-    codex: PathBuf,
+    pub(crate) codex: PathBuf,
     opencode: PathBuf,
 }
 

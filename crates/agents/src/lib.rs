@@ -15,7 +15,7 @@ use std::{io, path::Path};
 
 pub use agent::{Agent, AgentHome, AgentStatus, Scope};
 pub use apply::{Applied, apply, is_modified, move_out};
-pub use chat::ask;
+pub use chat::{Model, ask, models};
 pub use claude::{ClaudeCli, InstalledPlugin, KnownMarketplace};
 pub use plan::{Action, FileChange, FileStatus, InstallPlan, Managed, Step, plan};
 pub use plugin::{ManagedPlugin, Marketplace, Plugin, PluginPlan, plan_plugin, scan_plugins};
@@ -41,6 +41,8 @@ pub enum AgentError {
     MarketplaceTaken(String),
     #[error("{0}")]
     Cli(String),
+    #[error("modelo inválido")]
+    BadModel,
     #[error("o agente não foi encontrado")]
     AgentMissing,
     #[error("o agente demorou demais para responder")]

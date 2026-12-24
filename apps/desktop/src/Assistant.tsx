@@ -1,13 +1,16 @@
-import { ArrowUp, Bot, PanelRight, Plus, Search, BotMessageSquare, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bot, History, PanelRight, Plus, Search, BotMessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { AgentArt, AgentIcon } from "./AgentArt";
 import {
-  askAssistant, cancelQuestion, toAppError,
+  askAssistant, cancelQuestion, getChat, saveChat, toAppError,
   type AppError, type AssistantAnswer, type AssistantSearch, type Repo,
 } from "./api";
+import ChatHistory from "./ChatHistory";
 import { describe, type Locale, type Messages } from "./i18n";
 import RepoCard from "./RepoCard";
 import { AGENT_NAMES } from "./skills";
-import { AgentSelect } from "./ToolSelects";
+import { AgentSelect, ModelSelect } from "./ToolSelects";
+import { useModels } from "./useModels";
 import { useTools } from "./useTools";
 
 const [MIN_WIDTH, MAX_WIDTH] = [300, 680];
@@ -36,7 +39,14 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
   const last = useRef<HTMLLIElement>(null);
   const next = useRef(0);
   const { agent } = tools;
+  const choice = useModels(agent);
+  const [chat, setChat] = useState<number | null>(null);
+  const [listing, setListing] = useState(false);
+  // Muda ao trocar de conversa: o que chegar da anterior é ignorado.
+  const session = useRef(0);
   const waiting = turns.some((turn) => !turn.answer && !turn.error);
+
+  const fail = (e: unknown) => setFailure(toAppError(e));
 
   // Leva à pergunta nova, e não ao fim: a resposta é lida de cima para baixo.
   useEffect(() => { last.current?.scrollIntoView({ block: "start" }); }, [turns.length]);
@@ -58,15 +68,24 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
   async function ask(question: string) {
     if (!agent || waiting || !question.trim()) return;
     const id = next.current++;
-    const history = turns.flatMap(({ question, answer }) =>
-      (answer ? [{ question, reply: answer.reply, searches: answer.searches }] : []));
+    const started = session.current;
+    const answered = turns.flatMap(({ question, answer }) => (answer ? [{ question, answer }] : []));
+    const history = answered.map(({ question, answer }) => ({ question, reply: answer.reply, searches: answer.searches }));
     const finish = (result: Partial<Turn>) =>
       setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...result } : turn)));
+    question = question.trim();
     setText("");
-    setTurns((all) => [...all, { id, question: question.trim() }]);
+    setFailure(null);
+    setTurns((all) => [...all, { id, question }]);
     try {
-      finish({ answer: await askAssistant(agent, history, question.trim()) });
+      const answer = await askAssistant(agent, choice.model, history, question);
+      if (session.current !== started) return;
+      finish({ answer });
+      saveChat(chat, [...answered, { question, answer }]).then((saved) => {
+        if (session.current === started) setChat(saved);
+      }, fail);
     } catch (e) {
+      if (session.current !== started) return;
       const error = toAppError(e);
       if (error.kind !== "cancelled") return finish({ error });
       setTurns((all) => all.filter((turn) => turn.id !== id));
@@ -88,10 +107,26 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
   }
 
   function reset() {
+    session.current++;
     void cancelQuestion();
+    setChat(null);
     setTurns([]);
     setText("");
+    setFailure(null);
+    setListing(false);
     input.current?.focus();
+  }
+
+  async function open(id: number) {
+    if (id === chat) return setListing(false);
+    try {
+      const saved = await getChat(id);
+      reset();
+      setChat(id);
+      setTurns(saved.map((turn) => ({ ...turn, id: next.current++ })));
+    } catch (e) {
+      fail(e);
+    }
   }
 
   return (
@@ -104,7 +139,13 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
           if (e.key === "ArrowRight") resize(width - 20);
         }} />
       <div className="assistant-top">
-        <h2><BotMessageSquare aria-hidden /> {t.assistant}</h2>
+        {listing && (
+          <button type="button" className="quiet icon" onClick={() => setListing(false)} aria-label={t.back} title={t.back}><ArrowLeft aria-hidden /></button>
+        )}
+        <h2>{!listing && <BotMessageSquare aria-hidden />} {listing ? t.history : t.assistant}</h2>
+        {!listing && (
+          <button type="button" className="quiet icon" onClick={() => setListing(true)} aria-label={t.history} title={t.history}><History aria-hidden /></button>
+        )}
         {turns.length > 0 && (
           <button type="button" className="quiet icon" onClick={reset} aria-label={t.newChat} title={t.newChat}><Plus aria-hidden /></button>
         )}
@@ -112,11 +153,18 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
           <PanelRight aria-hidden />
         </button>
       </div>
-      <div className="chat">
+      {listing && (
+        <div className="chat">
+          {failure && <p className="notice" role="alert">{describe(failure, t, locale)}</p>}
+          <ChatHistory t={t} locale={locale} current={chat} onOpen={(id) => void open(id)} onFail={fail}
+            onRemove={(id) => { if (id === null || id === chat) { reset(); setListing(true); } }} />
+        </div>
+      )}
+      <div className="chat" hidden={listing}>
         {failure && <p className="notice" role="alert">{describe(failure, t, locale)}</p>}
         {turns.length === 0 && (
           <div className="chat-start">
-            <Bot aria-hidden />
+            {agent ? <AgentArt agent={agent} /> : <Bot aria-hidden />}
             <h2>{agent ? t.assistantStart : t.assistantNoAgent}</h2>
             {agent && <p>{t.assistantHint}</p>}
             {agent ? (
@@ -150,12 +198,13 @@ export default function Assistant({ t, locale, hidden, onClose, onOpen, onSearch
           ))}
         </ol>
       </div>
-      <form className="ask" onSubmit={submit}>
+      <form className="ask" hidden={listing} onSubmit={submit}>
         <div className="ask-box">
           <textarea ref={input} rows={2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} maxLength={1000}
             disabled={!agent} aria-label={t.askLabel} placeholder={t.askPlaceholder} />
           <div className="ask-tools">
-            <label title={t.agent}><Bot aria-hidden /> <AgentSelect tools={tools} t={t} /></label>
+            <label title={t.agent}>{agent ? <AgentIcon agent={agent} /> : <Bot aria-hidden />} <AgentSelect tools={tools} t={t} /></label>
+            <ModelSelect tools={tools} choice={choice} t={t} />
             {waiting ? (
               <button type="button" className="icon" onClick={() => void cancelQuestion()} aria-label={t.cancel} title={t.cancel}><X aria-hidden /></button>
             ) : (

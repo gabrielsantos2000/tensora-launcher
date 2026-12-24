@@ -70,7 +70,7 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F1.12 Antes de instalar, mostrar origem, commit, arquivos de destino, scripts incluídos e comandos.
 - F1.13 Listar, atualizar e remover o que foi instalado pelo launcher. Atualizações mostram as diferenças.
 - F1.14 Abrir um projeto clonado no agente escolhido, em um terminal.
-- F1.19 Assistente, em um painel à direita que abre e fecha (Ctrl+L) sem sair da tela atual: conversar com o agente instalado para achar repositórios. O agente só transforma a conversa em até 3 buscas; o Tensora busca no GitHub e mostra até 12 projetos. Cada busca também abre no catálogo. A conversa não é salva.
+- F1.19 Assistente, em um painel à direita que abre e fecha (Ctrl+L) sem sair da tela atual: conversar com o agente instalado para achar repositórios. O agente só transforma a conversa em até 3 buscas; o Tensora busca no GitHub e mostra até 12 projetos. Cada busca também abre no catálogo. A pessoa escolhe o agente e o modelo, e cada agente lembra o seu. As 100 conversas mais recentes ficam no histórico, só neste computador, e podem ser apagadas.
 
 **Biblioteca**
 - F1.15 Listar projetos clonados com último uso e tamanho em disco.
@@ -315,6 +315,7 @@ Se a cópia falhar no meio, as mudanças em arquivos são desfeitas. Falhas da C
 - Atualizações nunca são automáticas, porque uma extensão confiável pode mudar.
 - Caminhos vindos do repositório são validados: nada de `..`, caminhos absolutos ou links simbólicos para fora da pasta da skill.
 - No assistente, o agente roda sem ferramentas, em uma pasta própria do Tensora, e recebe só a conversa. Os resultados do GitHub não voltam para ele, porque descrição de repositório é conteúdo não confiável. O login é o do próprio agente: o Tensora não lê nem guarda credenciais dele.
+- A lista de modelos vem do próprio agente: nomes de família no Claude Code, a lista que o Codex baixou para a conta e `opencode models`. O nome escolhido é validado antes de ir para a linha de comando. Explicar um projeto e resumir uma versão usam sempre o modelo padrão.
 - Clonar não executa hooks nem scripts do repositório.
 - Explicar um projeto e resumir uma versão fazem o agente ler texto de terceiros. Vale para Claude Code, Codex e OpenCode, sempre com as ferramentas desligadas: `--tools ""` no primeiro; terminal, busca, conectores e plugins desativados, com sandbox de leitura, no segundo; um agente próprio com todas as permissões negadas no terceiro. O texto vai como dado em JSON, a resposta vira campos de texto puro, e trechos com endereço de site são descartados. A resposta fica guardada por 30 dias para não gastar a conta de novo.
 - Abrir o projeto em um agente ou editor passa a valer as regras de confiança dessa ferramenta.

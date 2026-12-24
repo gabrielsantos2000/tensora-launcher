@@ -2,6 +2,7 @@
 
 mod account;
 mod assistant;
+mod chats;
 mod editors;
 mod error;
 mod extensions;
@@ -18,6 +19,7 @@ use account::PendingLogin;
 pub use account::{AccountView, LoginCode};
 use assistant::ActiveQuestion;
 pub use assistant::{Answer, AssistantSearch, Turn};
+pub use chats::{ChatTurn, ChatView};
 pub use editors::Editor;
 pub use error::AppError;
 use extensions::PendingPlan;

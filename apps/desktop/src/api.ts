@@ -71,11 +71,36 @@ export interface AssistantAnswer {
   repos: Repo[];
 }
 
+export interface AgentModel {
+  id: string;
+  name: string;
+}
+
+export interface ChatTurn {
+  question: string;
+  answer: AssistantAnswer;
+}
+
+export interface ChatSummary {
+  id: number;
+  title: string;
+  updatedAt: number;
+}
+
+export const getAgentModels = (agent: AgentId) => invoke<AgentModel[]>("get_agent_models", { agent });
+export const getChats = () => invoke<ChatSummary[]>("get_chats");
+export const getChat = (id: number) => invoke<ChatTurn[]>("get_chat", { id });
+/** Sem número, começa uma conversa. Devolve o número dela. */
+export const saveChat = (id: number | null, turns: ChatTurn[]) => invoke<number>("save_chat", { id, turns });
+/** Sem número, apaga todas. */
+export const removeChat = (id: number | null) => invoke<void>("remove_chat", { id });
+
 export const askAssistant = (
   agent: AgentId,
+  model: string | null,
   history: { question: string; reply: string; searches: AssistantSearch[] }[],
   question: string,
-) => invoke<AssistantAnswer>("ask_assistant", { agent, history, question, today: new Date().toLocaleDateString("sv") });
+) => invoke<AssistantAnswer>("ask_assistant", { agent, model, history, question, today: new Date().toLocaleDateString("sv") });
 export const cancelQuestion = () => invoke<void>("cancel_question");
 
 export function toAppError(error: unknown): AppError {

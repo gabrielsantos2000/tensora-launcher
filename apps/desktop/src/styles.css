@@ -648,3 +648,29 @@ svg.verified { position: relative; z-index: 1; width: 15px; height: 15px; vertic
   .notice-card:hover .notice-time { animation-play-state: paused !important; }
   .notice-card.leaving { animation: notice-out 1ms forwards !important; }
 }
+
+/* Mascotes dos agentes */
+/* 20 pontos por lado: múltiplos de 20 px deixam todos do mesmo tamanho. */
+.agent-art { flex: none; width: 60px; }
+.agent-art .dot-art { aspect-ratio: 1; background: none; }
+.agent-icon { flex: none; width: 24px; height: 24px; }
+.agents .card { flex-direction: row; align-items: center; gap: 16px; }
+.agents .card > div:last-child { display: grid; gap: 8px; min-width: 0; }
+.agents .path { overflow-wrap: anywhere; }
+.agents .absent .agent-art { opacity: 0.45; }
+.chat-start .agent-art { width: 80px; }
+
+/* Histórico do assistente */
+.history { display: grid; gap: 14px; }
+.history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.history li { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.history .open { flex: 1; min-width: 0; height: auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: start; gap: 2px; padding: 10px 12px; text-align: left; background: transparent; border-color: transparent; }
+.history .open:hover, .history .open[aria-current] { background: var(--bg-elevated); }
+.history .open span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history .open small { color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.history .confirm { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; }
+.history .confirm span { flex: 1 0 100%; }
+.history .clear { justify-self: start; }
+.chat[hidden], .ask[hidden] { display: none; }
+.ask-tools select { font-size: 13px; }
+.ask-tools > select { flex: 0 1 auto; margin-right: auto; }

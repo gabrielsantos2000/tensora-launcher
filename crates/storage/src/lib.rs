@@ -1,5 +1,6 @@
 //! Banco local SQLite.
 
+mod chats;
 mod extensions;
 mod favorites;
 mod plugins;
@@ -11,6 +12,7 @@ use std::path::Path;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 use tensora_domain::Project;
 
+pub use chats::ChatRow;
 pub use extensions::ExtensionRow;
 pub use favorites::FavoriteRow;
 pub use plugins::PluginRow;

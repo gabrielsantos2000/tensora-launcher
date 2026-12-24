@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AgentArt } from "./AgentArt";
 import { toAppError, type AppError } from "./api";
 import { describe, type Locale, type Messages } from "./i18n";
 import ReviewDialog from "./ReviewDialog";
@@ -79,11 +80,14 @@ export default function Agents({ t, locale }: { t: Messages; locale: Locale }) {
       <main>
         <ul className="agents">
           {agents.map((a) => (
-            <li key={a.agent} className="card">
-              <h2>{AGENT_NAMES[a.agent]}</h2>
-              {a.command ? <p className="success"><CircleCheck aria-hidden /> {t.agentReady}</p>
-                : <p className="meta state"><CircleDashed aria-hidden /> {a.config ? t.agentConfigOnly : t.agentAbsent}</p>}
-              <p className="path"><code>{a.skillsDir}</code></p>
+            <li key={a.agent} className={`card ${a.command ? "" : "absent"}`}>
+              <AgentArt agent={a.agent} />
+              <div>
+                <h2>{AGENT_NAMES[a.agent]}</h2>
+                {a.command ? <p className="success"><CircleCheck aria-hidden /> {t.agentReady}</p>
+                  : <p className="meta state"><CircleDashed aria-hidden /> {a.config ? t.agentConfigOnly : t.agentAbsent}</p>}
+                <p className="path"><code>{a.skillsDir}</code></p>
+              </div>
             </li>
           ))}
         </ul>

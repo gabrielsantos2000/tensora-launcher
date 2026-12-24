@@ -10,11 +10,11 @@ use notifications::{Notice, Notifier};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
-use tensora_agents::{Agent, AgentHome, AgentStatus};
+use tensora_agents::{Agent, AgentHome, AgentStatus, Model};
 use tensora_core::{
-    AccountView, Answer, AppError, CloneRequest, EditorChoice, Explanation, Extension,
-    FavoritesView, InstalledPluginView, Launcher, LibraryItem, LoginCode, Paths, PlanView,
-    ProgressView, ReleaseFeed, Reward, SearchOutcome, SkillSource, Turn,
+    AccountView, Answer, AppError, ChatTurn, ChatView, CloneRequest, EditorChoice, Explanation,
+    Extension, FavoritesView, InstalledPluginView, Launcher, LibraryItem, LoginCode, Paths,
+    PlanView, ProgressView, ReleaseFeed, Reward, SearchOutcome, SkillSource, Turn,
 };
 use tensora_domain::{
     Account, CloneProgress, ExtensionHint, Profile, Repo, RepoDetails, SearchParams, UpdateStatus,
@@ -105,11 +105,38 @@ async fn search_repos(app: State<'_, App>, params: SearchParams) -> Reply<Search
 async fn ask_assistant(
     app: State<'_, App>,
     agent: Agent,
+    model: Option<String>,
     history: Vec<Turn>,
     question: String,
     today: String,
 ) -> Reply<Answer> {
-    app.ask(agent, &history, &question, &today, now()).await
+    app.ask(agent, model, &history, &question, &today, now())
+        .await
+}
+
+#[tauri::command]
+async fn get_agent_models(app: State<'_, App>, agent: Agent) -> Reply<Vec<Model>> {
+    app.agent_models(agent).await
+}
+
+#[tauri::command]
+async fn get_chats(app: State<'_, App>) -> Reply<Vec<ChatView>> {
+    app.chats().await
+}
+
+#[tauri::command]
+async fn get_chat(app: State<'_, App>, id: i64) -> Reply<Vec<ChatTurn>> {
+    app.chat(id).await
+}
+
+#[tauri::command]
+async fn save_chat(app: State<'_, App>, id: Option<i64>, turns: Vec<ChatTurn>) -> Reply<i64> {
+    app.save_chat(id, &turns, now()).await
+}
+
+#[tauri::command]
+async fn remove_chat(app: State<'_, App>, id: Option<i64>) -> Reply<()> {
+    app.remove_chat(id).await
 }
 
 #[tauri::command]
@@ -556,6 +583,11 @@ pub fn run() {
             search_repos,
             ask_assistant,
             cancel_question,
+            get_agent_models,
+            get_chats,
+            get_chat,
+            save_chat,
+            remove_chat,
             get_readme,
             get_clone_parent,
             pick_folder,
