@@ -7,7 +7,7 @@ export type CloneState =
   | { status: "failed"; error: AppError };
 
 /** Fica no topo do app para a clonagem continuar visível ao trocar de tela. */
-export function useClones() {
+export function useClones(onEnd: (repo: Repo, failed: boolean) => void) {
   const [clones, setClones] = useState<Record<string, CloneState>>({});
   const running = useRef(new Set<string>());
 
@@ -26,8 +26,11 @@ export function useClones() {
         });
       });
       set({ status: "done" });
+      onEnd(repo, false);
     } catch (e) {
-      set({ status: "failed", error: toAppError(e) });
+      const error = toAppError(e);
+      set({ status: "failed", error });
+      if (error.kind !== "cancelled") onEnd(repo, true);
     } finally {
       running.current.delete(name);
     }

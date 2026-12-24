@@ -1,9 +1,12 @@
+mod notifications;
+
 use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use tauri::{AppHandle, Emitter, Manager, State, ipc::Channel};
+use notifications::{Notice, Notifier};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tensora_agents::{Agent, AgentHome, AgentStatus};
@@ -403,6 +406,38 @@ fn cancel_reading(app: State<'_, App>) {
     app.cancel_reading();
 }
 
+#[tauri::command]
+async fn notify(
+    handle: AppHandle,
+    notifier: State<'_, Notifier>,
+    notice: Notice,
+) -> Result<(), String> {
+    notifier.show(&handle, notice)
+}
+
+/// A janela do aviso pede o próximo. Sem mais nenhum, ela é fechada.
+#[tauri::command]
+fn next_notice(window: WebviewWindow, notifier: State<'_, Notifier>) -> Option<serde_json::Value> {
+    notifier.next(&window)
+}
+
+#[tauri::command]
+fn open_notice(handle: AppHandle, notifier: State<'_, Notifier>) {
+    if let Some(target) = notifier.current() {
+        open_from_notice(&handle, &target);
+    }
+}
+
+/// Clique no aviso: traz a janela para a frente e diz à interface o que abrir.
+fn open_from_notice(handle: &AppHandle, target: &serde_json::Value) {
+    if let Some(window) = handle.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    let _ = handle.emit("notice-opened", target);
+}
+
 /// Pastas dos agentes. Em desenvolvimento, TENSORA_HOME troca a pasta do usuário nos testes.
 fn agent_home() -> Option<AgentHome> {
     #[cfg(debug_assertions)]
@@ -453,6 +488,12 @@ fn data_dir(handle: &AppHandle) -> tauri::Result<PathBuf> {
 
 pub fn run() {
     tauri::Builder::default()
+        .on_window_event(|window, event| {
+            // Um aviso ainda na tela não segura o app aberto.
+            if window.label() == "main" && matches!(event, WindowEvent::Destroyed) {
+                window.app_handle().exit(0);
+            }
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -471,6 +512,10 @@ pub fn run() {
                 Ok::<_, Box<dyn std::error::Error>>(launcher)
             })?;
             app.manage(launcher);
+            // Com dados de teste, os avisos ficam em arquivo, a não ser que o teste peça os reais.
+            let record = dev_override("TENSORA_DATA_DIR").is_some()
+                && dev_override("TENSORA_REAL_NOTICES").is_none();
+            app.manage(Notifier::new(&dir, &app.config().identifier, record));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -529,7 +574,10 @@ pub fn run() {
             mark_releases_seen,
             explain_repo,
             summarize_release,
-            cancel_reading
+            cancel_reading,
+            notify,
+            next_notice,
+            open_notice
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o aplicativo");

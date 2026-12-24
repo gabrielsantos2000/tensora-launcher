@@ -2,7 +2,7 @@ import { BookMarked, Bot, House, LayoutGrid, LoaderCircle, Newspaper, Settings a
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useAccount } from "./account";
-import type { Repo, SearchParams } from "./api";
+import { getRepo, type Repo, type SearchParams } from "./api";
 import mark from "./brand/mark.svg";
 import wordmark from "./brand/wordmark.svg";
 import Achievements from "./Achievements";
@@ -15,6 +15,7 @@ import { describe, initialLocale, messages, type Locale } from "./i18n";
 import Library, { type Shelf } from "./Library";
 import News from "./News";
 import { editions, type NewsItem } from "./newsData";
+import type { NoticeTarget } from "./notices";
 import NewsPage from "./NewsPage";
 import { useProgress } from "./progress";
 import Profile from "./Profile";
@@ -23,6 +24,7 @@ import Rewards from "./Rewards";
 import Settings from "./Settings";
 import { useClones } from "./useClones";
 import { FavoritesContext, useFavorites } from "./useFavorites";
+import { useNotices } from "./useNotices";
 import { useReleases } from "./useReleases";
 
 type Tab = "home" | "catalog" | "library" | "agents" | "achievements" | "news" | "settings" | "profile";
@@ -38,12 +40,17 @@ export default function App() {
   const [request, setRequest] = useState<Partial<SearchParams> | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const { available, account, setAccount } = useAccount(tab);
-  const { clones, start, cancel } = useClones();
   const { progress, rewards, dismiss } = useProgress();
   const favorites = useFavorites();
   const releases = useReleases();
   const [shelf, setShelf] = useState<Shelf>({ section: "cloned", collection: null });
   const t = messages[locale];
+  const notices = useNotices({
+    t, locale, releases: releases.releases, rewards, onOpen: openNotice,
+    watching: tab === "library" && shelf.section === "releases" && !repo,
+    avatarOf: (fullName) => favorites.find(fullName)?.repo.avatarUrl,
+  });
+  const { clones, start, cancel } = useClones(notices.cloned);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -72,6 +79,20 @@ export default function App() {
       setNewsOpened(true);
       localStorage.setItem("newsSeen", editions[0].to);
       setNewsSeen(editions[0].to);
+    }
+  }
+
+  function openNotice(target: NoticeTarget) {
+    if (target.screen === "repo") {
+      getRepo(target.fullName).then(setRepo, () => go("library"));
+    } else if (target.screen === "releases") {
+      go("library");
+      setShelf((s) => ({ ...s, section: "releases" }));
+    } else if (target.screen === "article") {
+      go("news");
+      setArticle(editions[0].items.find((n) => n.id === target.id) ?? null);
+    } else {
+      go(target.screen);
     }
   }
 

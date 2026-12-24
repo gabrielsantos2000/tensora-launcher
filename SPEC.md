@@ -84,6 +84,7 @@ Uma fase só começa quando a anterior estiver em uso real.
 - F1.22 Novidades: a última versão estável de cada projeto clonado ou favorito, com contador no menu. A primeira versão conhecida é só o ponto de partida e não conta como nova.
 - F1.23 "Me explique este projeto" e "Resumir" uma versão, pelo agente que a pessoa escolher, em pt-BR ou en.
 - F1.24 Selo de verificado nos projetos publicados por contas oficiais de empresas e projetos conhecidos.
+- F1.25 Notificações: clonagem, conquistas e níveis, versões novas e edição de notícias.
 
 ### Fase 2: Comunidade
 
@@ -160,6 +161,18 @@ Caminhos conferidos na documentação ou em buscas sobre ela em 22/12/2026. Deve
 - Consulta ao abrir o app e a cada hora. Cada projeto é consultado no máximo a cada 6 horas; "Verificar agora" reduz para 5 minutos.
 - Por rodada, até 20 projetos sem conta e 100 com conta, os mais atrasados primeiro. Ao atingir o limite do GitHub, a rodada para e o app mostra o que já tinha.
 - Só aparecem projetos que publicam versões no GitHub. Pré-lançamentos ficam de fora.
+
+### Notificações
+
+- O Tensora desenha o próprio aviso: insígnia, foto do dono ou ilustração em pontos, texto, XP e o planeta ao fundo. O quadro do Windows não permite esse visual.
+- Ele fica 7 segundos no canto de baixo, à direita, um por vez, sem tirar o foco. Com o mouse em cima, o tempo para. O som é o de notificação do Windows.
+- Com jogo ou apresentação em tela cheia, ou sessão bloqueada, o aviso vai para a Central de Notificações do Windows.
+- O clique traz a janela para a frente e abre o projeto, a notícia, as conquistas ou as novidades.
+- Clonagem e conquistas só avisam com a janela em segundo plano: com ela em uso, o próprio app já mostra.
+- Cada versão avisa uma vez. Duas ou mais na mesma verificação viram um aviso só. A primeira versão conhecida não avisa.
+- Uma edição de notícias avisa na primeira abertura depois da atualização que a trouxe. A que veio na instalação não avisa.
+- Só funcionam com o app aberto ou minimizado. Cada tipo pode ser desligado nos Ajustes.
+- As imagens passam pelo disco porque o Windows exige arquivo, e são apagadas depois de três dias.
 
 ### Verificado
 
