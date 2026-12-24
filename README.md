@@ -18,6 +18,21 @@ Testes: `cargo test --workspace`
 
 Se o linker falhar com `LNK1104`, o caminho da pasta é longo demais. Use uma pasta mais curta ou defina `CARGO_TARGET_DIR` com um caminho curto.
 
+### Instalador
+
+```powershell
+cd apps/desktop
+npm run tauri build
+```
+
+O arquivo sai em `target/release/bundle/nsis`. A versão vem de `apps/desktop/src-tauri/tauri.conf.json`, e aumentar esse número faz o instalador atualizar quem já tem o app. Mantenha o mesmo número em `Cargo.toml` e `package.json`.
+
+As imagens, os textos e a limpeza feita ao desinstalar ficam em `apps/desktop/src-tauri/installer`. Para mudar as imagens, edite `design/installer/art.html` e rode `design/installer/build.ps1`.
+
+Ele instala só para o usuário atual, sem senha de administrador. Ao desinstalar, os dados e o login ficam no computador, a menos que a pessoa marque a opção de apagá-los.
+
+O instalador ainda não é assinado, então o Windows pode avisar que o editor é desconhecido.
+
 ### Login com o GitHub
 
 O login usa um OAuth App do GitHub. Sem o Client ID, o app funciona normalmente, mas não mostra a opção de entrar.

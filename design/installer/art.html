@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Artes do instalador. Gere os BMPs com design/installer/build.ps1. -->
+<style>
+  body { margin: 0; background: #050505; overflow: hidden; }
+  .art { position: absolute; left: 0; overflow: hidden; background: #050505; }
+  #sidebar { top: 0; width: 328px; height: 628px; }
+  #header { top: 640px; width: 300px; height: 114px; }
+  .art img { position: absolute; }
+  canvas { position: absolute; }
+</style>
+<div id="sidebar" class="art">
+  <canvas width="640" height="360" style="left:-136px;top:250px"></canvas>
+  <img src="../../apps/desktop/src/brand/mark.svg" style="left:84px;top:56px;width:160px">
+  <img src="../../apps/desktop/src/brand/wordmark.svg" style="left:64px;top:182px;width:200px">
+</div>
+<div id="header" class="art">
+  <img src="../../apps/desktop/src/brand/mark.svg" style="left:18px;top:24px;width:98px">
+  <img src="../../apps/desktop/src/brand/wordmark.svg" style="left:130px;top:48px;width:150px">
+</div>
+<img id="planet" src="../../apps/desktop/src/brand/planet.svg" hidden>
+<script>
+  // O mesmo desenho em pontos de dots.ts, com pontos maiores.
+  onload = () => {
+    const [cols, rows, cell] = [80, 45, 8];
+    const sample = Object.assign(document.createElement("canvas"), { width: cols, height: rows }).getContext("2d");
+    sample.drawImage(planet, 0, 0, cols, rows);
+    const { data } = sample.getImageData(0, 0, cols, rows);
+    const target = document.querySelector("canvas").getContext("2d");
+    for (let i = 0; i < cols * rows; i++) {
+      const [r, g, b, a] = data.subarray(i * 4, i * 4 + 4);
+      const light = (Math.max(r, g, b) / 255) * (a / 255);
+      if (light < 0.05) continue;
+      target.fillStyle = `rgb(${r} ${g} ${b} / ${a / 255})`;
+      target.beginPath();
+      target.arc(((i % cols) + 0.5) * cell, (Math.floor(i / cols) + 0.5) * cell, cell * (0.18 + 0.28 * light), 0, 2 * Math.PI);
+      target.fill();
+    }
+  };
+</script>
